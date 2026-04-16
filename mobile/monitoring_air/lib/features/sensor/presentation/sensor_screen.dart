@@ -1,5 +1,9 @@
 import 'package:flutter/material.dart';
 import '../../../core/constants/app_colors.dart';
+import './screens/turbidity_detail_screen.dart';
+import './screens/temperature_detail_screen.dart';
+import './screens/ph_detail_screen.dart';
+import './screens/tds_detail_screen.dart';
 
 class SensorScreen extends StatefulWidget {
   const SensorScreen({super.key});
@@ -40,7 +44,6 @@ class _SensorScreenState extends State<SensorScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Live Monitoring Header
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
@@ -111,8 +114,6 @@ class _SensorScreenState extends State<SensorScreen> {
               ],
             ),
             const SizedBox(height: 24),
-
-            // Sensor Cards
             _SensorCard(
               icon: Icons.opacity,
               title: 'Turbidity',
@@ -120,6 +121,14 @@ class _SensorScreenState extends State<SensorScreen> {
               unit: 'NTU',
               status: 'NORMAL',
               statusColor: AppColors.accentGreen,
+              onTap: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => const TurbidityDetailScreen(),
+                  ),
+                );
+              },
             ),
             const SizedBox(height: 12),
             _SensorCard(
@@ -129,6 +138,12 @@ class _SensorScreenState extends State<SensorScreen> {
               unit: 'PH',
               status: 'NORMAL',
               statusColor: AppColors.accentGreen,
+              onTap: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const PhDetailScreen()),
+                );
+              },
             ),
             const SizedBox(height: 12),
             _SensorCard(
@@ -138,6 +153,12 @@ class _SensorScreenState extends State<SensorScreen> {
               unit: 'PPM',
               status: 'WARNING',
               statusColor: AppColors.warningOrange,
+              onTap: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const TDSDetailScreen()),
+                );
+              },
             ),
             const SizedBox(height: 12),
             _SensorCard(
@@ -147,10 +168,16 @@ class _SensorScreenState extends State<SensorScreen> {
               unit: '°C',
               status: 'NORMAL',
               statusColor: AppColors.accentGreen,
+              onTap: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => const TemperatureDetailScreen(),
+                  ),
+                );
+              },
             ),
             const SizedBox(height: 24),
-
-            // System Insight
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
@@ -211,13 +238,6 @@ class _SensorScreenState extends State<SensorScreen> {
 }
 
 class _SensorCard extends StatelessWidget {
-  final IconData icon;
-  final String title;
-  final String value;
-  final String unit;
-  final String status;
-  final Color statusColor;
-
   const _SensorCard({
     required this.icon,
     required this.title,
@@ -225,97 +245,109 @@ class _SensorCard extends StatelessWidget {
     required this.unit,
     required this.status,
     required this.statusColor,
+    required this.onTap,
   });
+
+  final IconData icon;
+  final String title;
+  final String value;
+  final String unit;
+  final String status;
+  final Color statusColor;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: AppColors.white,
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Row(
-        children: [
-          Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: AppColors.lightBlue,
-              borderRadius: BorderRadius.circular(8),
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: AppColors.white,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: AppColors.lightBlue,
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Icon(
+                icon,
+                color: AppColors.primaryBlue,
+                size: 24,
+              ),
             ),
-            child: Icon(
-              icon,
-              color: AppColors.primaryBlue,
-              size: 24,
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: const TextStyle(
+                      fontSize: 14,
+                      color: AppColors.textSecondary,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Row(
+                    children: [
+                      Text(
+                        value,
+                        style: const TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.bold,
+                          color: AppColors.textPrimary,
+                        ),
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        unit,
+                        style: const TextStyle(
+                          fontSize: 14,
+                          color: AppColors.textSecondary,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
             ),
-          ),
-          const SizedBox(width: 16),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
               children: [
-                Text(
-                  title,
-                  style: const TextStyle(
-                    fontSize: 14,
-                    color: AppColors.textSecondary,
-                    fontWeight: FontWeight.w500,
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: statusColor.withOpacity(0.1),
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                  child: Text(
+                    status,
+                    style: TextStyle(
+                      fontSize: 10,
+                      fontWeight: FontWeight.bold,
+                      color: statusColor,
+                    ),
                   ),
                 ),
-                const SizedBox(height: 6),
-                Row(
-                  children: [
-                    Text(
-                      value,
-                      style: const TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.bold,
-                        color: AppColors.textPrimary,
-                      ),
-                    ),
-                    const SizedBox(width: 4),
-                    Text(
-                      unit,
-                      style: const TextStyle(
-                        fontSize: 14,
-                        color: AppColors.textSecondary,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                  ],
+                const SizedBox(height: 12),
+                const Icon(
+                  Icons.chevron_right,
+                  color: AppColors.textSecondary,
                 ),
               ],
             ),
-          ),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 8,
-                  vertical: 4,
-                ),
-                decoration: BoxDecoration(
-                  color: statusColor.withOpacity(0.1),
-                  borderRadius: BorderRadius.circular(4),
-                ),
-                child: Text(
-                  status,
-                  style: TextStyle(
-                    fontSize: 10,
-                    fontWeight: FontWeight.bold,
-                    color: statusColor,
-                  ),
-                ),
-              ),
-              const SizedBox(height: 12),
-              const Icon(
-                Icons.chevron_right,
-                color: AppColors.textSecondary,
-              ),
-            ],
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
