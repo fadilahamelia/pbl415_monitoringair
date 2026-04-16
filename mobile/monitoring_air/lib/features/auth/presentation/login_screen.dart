@@ -264,7 +264,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           ),
                           label: Text(
                             AppStrings.continueWithGoogle,
-                            style: const TextStyle(
+                            style:  TextStyle(
                               color: AppColors.textPrimary,
                               fontSize: 14,
                             ),
@@ -284,9 +284,9 @@ class _LoginScreenState extends State<LoginScreen> {
                           children: [
                             Text(
                               AppStrings.noAccount,
-                              style: TextStyle(
+                              style:TextStyle(
                                 fontSize: 14,
-                                color: AppColors.textSecondary,
+                                color:  AppColors.textSecondary,
                               ),
                             ),
                             TextButton(

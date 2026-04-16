@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:hydrosmart_iot/features/sensor/presentation/sensor_screen.dart';
 import '../features/splash/presentation/splash_screen.dart';
 import '../features/auth/presentation/login_screen.dart';
 import '../core/navigation/main_navigation_screen.dart';
@@ -7,6 +8,7 @@ class AppRoutes {
   static const String splash = '/';
   static const String login = '/login';
   static const String dashboard = '/dashboard';
+  static const String sensor = '/sensor';
 
   static Route<dynamic> generateRoute(RouteSettings settings) {
     switch (settings.name) {
@@ -16,6 +18,8 @@ class AppRoutes {
         return MaterialPageRoute(builder: (_) => const LoginScreen());
       case dashboard:
         return MaterialPageRoute(builder: (_) => const MainNavigationScreen());
+      case sensor:
+        return MaterialPageRoute(builder: (_) => const SensorScreen());
       default:
         return MaterialPageRoute(
           builder: (_) => Scaffold(
