@@ -203,11 +203,11 @@ class _SensorScreenState extends State<SensorScreen> {
                     ),
                   ),
                   const SizedBox(width: 12),
-                  Expanded(
+                  const Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text(
+                        Text(
                           'System Insight',
                           style: TextStyle(
                             fontSize: 14,
@@ -215,7 +215,7 @@ class _SensorScreenState extends State<SensorScreen> {
                             color: AppColors.textPrimary,
                           ),
                         ),
-                        const SizedBox(height: 8),
+                        SizedBox(height: 8),
                         Text(
                           'TDS levels are slightly elevated in the main reservoir. Monitoring flow rates for potential filter cleaning requirements.',
                           style: TextStyle(

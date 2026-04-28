@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:hydrosmart_iot/features/sensor/presentation/sensor_screen.dart';
 import '../../features/dashboard/presentation/dashboard_screen.dart';
+import '../../features/ai/presentation/ai_screen.dart';
 import '../constants/app_colors.dart';
 import '../constants/app_strings.dart';
 
@@ -17,7 +18,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
   late final List<Widget> _pages = const [
     DashboardScreen(),
     SensorScreen(), 
-    _TabPlaceholderScreen(title: AppStrings.navAI),
+    AIScreen(),
     _TabPlaceholderScreen(title: AppStrings.navAlert),
     _TabPlaceholderScreen(title: AppStrings.navProfile),
   ];
