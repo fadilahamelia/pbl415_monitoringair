@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:hydrosmart_iot/features/sensor/presentation/sensor_screen.dart';
 import '../../features/dashboard/presentation/dashboard_screen.dart';
 import '../../features/ai/presentation/ai_screen.dart';
-import '../../features/notification/presentation/notification_screen.dart';
+import '../../features/profile/presentation/profile_screen.dart';
 import '../constants/app_colors.dart';
 import '../constants/app_strings.dart';
 
@@ -20,8 +20,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
     DashboardScreen(),
     SensorScreen(), 
     AIScreen(),
-    NotificationScreen(),
-    _TabPlaceholderScreen(title: AppStrings.navProfile),
+    ProfileScreen(),
   ];
 
   @override
@@ -60,32 +59,6 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
             label: AppStrings.navProfile,
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _TabPlaceholderScreen extends StatelessWidget {
-  final String title;
-
-  const _TabPlaceholderScreen({required this.title});
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        backgroundColor: AppColors.primaryBlue,
-        foregroundColor: AppColors.white,
-        title: Text(title),
-      ),
-      body: Center(
-        child: Text(
-          '$title screen belum dibuat',
-          style: const TextStyle(
-            color: AppColors.textPrimary,
-            fontWeight: FontWeight.w500,
-          ),
-        ),
       ),
     );
   }
