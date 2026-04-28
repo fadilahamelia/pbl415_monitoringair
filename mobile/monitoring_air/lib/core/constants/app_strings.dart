@@ -30,7 +30,7 @@ class AppStrings {
   static const String navDashboard = 'Home';
   static const String navSensor = 'Sensor';
   static const String navAI = 'AI';
-  static const String navAlert = 'Alert';
+  static const String navAlert = 'Notifikasi';
   static const String navProfile = 'Profile';
   
   // Units

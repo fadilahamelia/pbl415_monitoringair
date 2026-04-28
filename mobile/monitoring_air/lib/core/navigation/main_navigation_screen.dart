@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:hydrosmart_iot/features/sensor/presentation/sensor_screen.dart';
 import '../../features/dashboard/presentation/dashboard_screen.dart';
 import '../../features/ai/presentation/ai_screen.dart';
+import '../../features/notification/presentation/notification_screen.dart';
 import '../constants/app_colors.dart';
 import '../constants/app_strings.dart';
 
@@ -19,7 +20,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
     DashboardScreen(),
     SensorScreen(), 
     AIScreen(),
-    _TabPlaceholderScreen(title: AppStrings.navAlert),
+    NotificationScreen(),
     _TabPlaceholderScreen(title: AppStrings.navProfile),
   ];
 
@@ -52,11 +53,6 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
             icon: Icon(Icons.lightbulb_outline),
             activeIcon: Icon(Icons.lightbulb),
             label: AppStrings.navAI,
-          ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.notifications_outlined),
-            activeIcon: Icon(Icons.notifications),
-            label: AppStrings.navAlert,
           ),
           BottomNavigationBarItem(
             icon: Icon(Icons.person_outline),
