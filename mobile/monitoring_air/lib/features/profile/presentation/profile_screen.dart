@@ -19,10 +19,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
         backgroundColor: const Color(0xFFF4F8FC),
         elevation: 0,
         surfaceTintColor: Colors.transparent,
-        leadingWidth: 72,
+        leadingWidth: 15,
         leading: const Padding(
           padding: EdgeInsets.only(left: 20),
-          child: Icon(Icons.opacity_outlined, color: AppColors.primaryBlue, size: 26),
         ),
         title: const Text(
           'Profile',

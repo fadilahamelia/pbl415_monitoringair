@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:fl_chart/fl_chart.dart';
+
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_strings.dart';
 import '../../../core/widgets/metric_card.dart';
 import '../../../routes/app_routes.dart';
+import '../data/models/dashboard_overview.dart';
+import '../data/services/dashboard_api_service.dart';
 
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
@@ -13,7 +16,26 @@ class DashboardScreen extends StatefulWidget {
 }
 
 class _DashboardScreenState extends State<DashboardScreen> {
-  String _selectedPeriod = '24H';
+  final DashboardApiService _apiService = const DashboardApiService();
+  late Future<DashboardOverview> _overviewFuture;
+  String _selectedPeriod = '24h';
+
+  @override
+  void initState() {
+    super.initState();
+    _overviewFuture = _loadOverview();
+  }
+
+  Future<DashboardOverview> _loadOverview() {
+    return _apiService.fetchDashboardOverview(_selectedPeriod);
+  }
+
+  void _setPeriod(String period) {
+    setState(() {
+      _selectedPeriod = period;
+      _overviewFuture = _loadOverview();
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -81,278 +103,335 @@ class _DashboardScreenState extends State<DashboardScreen> {
           ),
         ],
       ),
-      body: SingleChildScrollView(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Warning Banner
-            Container(
-              margin: const EdgeInsets.all(16),
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: AppColors.warningOrange.withOpacity(0.1),
-                borderRadius: BorderRadius.circular(12),
-                border:
-                    Border.all(color: AppColors.warningOrange.withOpacity(0.3)),
+      body: FutureBuilder<DashboardOverview>(
+        future: _overviewFuture,
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return const Center(
+              child: CircularProgressIndicator(color: AppColors.primaryBlue),
+            );
+          }
+
+          if (snapshot.hasError) {
+            return Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    const Icon(
+                      Icons.cloud_off_outlined,
+                      size: 56,
+                      color: AppColors.textSecondary,
+                    ),
+                    const SizedBox(height: 12),
+                    const Text(
+                      'Gagal memuat data dari backend',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                        color: AppColors.textPrimary,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      snapshot.error.toString(),
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(color: AppColors.textSecondary),
+                    ),
+                    const SizedBox(height: 16),
+                    ElevatedButton(
+                      onPressed: () {
+                        setState(() {
+                          _overviewFuture = _loadOverview();
+                        });
+                      },
+                      child: const Text('Coba lagi'),
+                    ),
+                  ],
+                ),
               ),
-              child: Row(
-                children: [
-                  const Icon(
-                    Icons.warning_amber_rounded,
-                    color: AppColors.warningOrange,
-                    size: 24,
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text(
-                          'TDS mendekati batas atas (350 ppm)',
-                          style: TextStyle(
-                            color: AppColors.textPrimary,
-                            fontWeight: FontWeight.w600,
-                            fontSize: 14,
-                          ),
-                        ),
-                        Text(
-                          'Pantau perkembangan',
-                          style: TextStyle(
-                            color: AppColors.warningOrange,
-                            fontSize: 12,
-                          ),
-                        ),
-                      ],
+            );
+          }
+
+          final overview = snapshot.data!;
+          final latest = overview.latest;
+          final warning = latest.warning;
+          final turbidity = latest.metrics['turbidity']!;
+          final ph = latest.metrics['ph']!;
+          final tds = latest.metrics['tds']!;
+          final temperature = latest.metrics['temperature']!;
+
+          return SingleChildScrollView(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  margin: const EdgeInsets.all(16),
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: AppColors.warningOrange.withOpacity(0.1),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: AppColors.warningOrange.withOpacity(0.3),
                     ),
                   ),
-                ],
-              ),
-            ),
-
-            // Current Condition
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  const Text(
-                    AppStrings.currentCondition,
+                  child: Row(
+                    children: [
+                      const Icon(
+                        Icons.warning_amber_rounded,
+                        color: AppColors.warningOrange,
+                        size: 24,
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              warning.title,
+                              style: const TextStyle(
+                                color: AppColors.textPrimary,
+                                fontWeight: FontWeight.w600,
+                                fontSize: 14,
+                              ),
+                            ),
+                            Text(
+                              warning.subtitle,
+                              style: const TextStyle(
+                                color: AppColors.warningOrange,
+                                fontSize: 12,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const Text(
+                        AppStrings.currentCondition,
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                          color: AppColors.textPrimary,
+                        ),
+                      ),
+                      Text(
+                        latest.updatedLabel,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 6, 16, 0),
+                  child: Text(
+                    latest.currentCondition,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: AppColors.textSecondary,
+                      height: 1.4,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: GridView.count(
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    crossAxisCount: 2,
+                    mainAxisSpacing: 12,
+                    crossAxisSpacing: 12,
+                    childAspectRatio: 1.3,
+                    children: [
+                      MetricCard(
+                        title: AppStrings.turbidity,
+                        value: turbidity.value.toStringAsFixed(1),
+                        unit: turbidity.unit,
+                        status: turbidity.status,
+                        statusColor: _statusColor(turbidity.statusLevel),
+                        icon: Icons.water_drop_outlined,
+                        trend: turbidity.trend,
+                        trendUp: turbidity.trendUp,
+                      ),
+                      MetricCard(
+                        title: AppStrings.pH,
+                        value: ph.value.toStringAsFixed(1),
+                        unit: ph.unit,
+                        status: ph.status,
+                        statusColor: _statusColor(ph.statusLevel),
+                        icon: Icons.science_outlined,
+                        trend: ph.trend,
+                        trendUp: ph.trendUp,
+                      ),
+                      MetricCard(
+                        title: AppStrings.tds,
+                        value: tds.value.toStringAsFixed(0),
+                        unit: tds.unit,
+                        status: tds.status,
+                        statusColor: _statusColor(tds.statusLevel),
+                        icon: Icons.opacity_outlined,
+                        trend: tds.trend,
+                        trendUp: tds.trendUp,
+                      ),
+                      MetricCard(
+                        title: AppStrings.temperature,
+                        value: temperature.value.toStringAsFixed(1),
+                        unit: temperature.unit,
+                        status: temperature.status,
+                        statusColor: _statusColor(temperature.statusLevel),
+                        icon: Icons.thermostat_outlined,
+                        trend: temperature.trend,
+                        trendUp: temperature.trendUp,
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 24),
+                Container(
+                  margin: const EdgeInsets.symmetric(horizontal: 16),
+                  padding: const EdgeInsets.all(20),
+                  decoration: BoxDecoration(
+                    color: AppColors.white,
+                    borderRadius: BorderRadius.circular(16),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withOpacity(0.05),
+                        blurRadius: 10,
+                        offset: const Offset(0, 5),
+                      ),
+                    ],
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          const Text(
+                            AppStrings.graphTitle,
+                            style: TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.bold,
+                              color: AppColors.textPrimary,
+                            ),
+                          ),
+                          IconButton(
+                            icon: const Icon(Icons.refresh, size: 20),
+                            color: AppColors.primaryBlue,
+                            onPressed: () {
+                              setState(() {
+                                _overviewFuture = _loadOverview();
+                              });
+                            },
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 16),
+                      Row(
+                        children: [
+                          _buildPeriodButton('1h', isSelected: _selectedPeriod == '1h'),
+                          _buildPeriodButton('6h', isSelected: _selectedPeriod == '6h'),
+                          _buildPeriodButton('24h', isSelected: _selectedPeriod == '24h'),
+                        ],
+                      ),
+                      const SizedBox(height: 16),
+                      SizedBox(
+                        height: 150,
+                        child: LineChart(
+                          LineChartData(
+                            gridData: FlGridData(show: false),
+                            titlesData: FlTitlesData(show: false),
+                            borderData: FlBorderData(show: false),
+                            lineBarsData: [
+                              LineChartBarData(
+                                spots: overview.history
+                                    .map((point) => FlSpot(point.x, point.y))
+                                    .toList(),
+                                isCurved: true,
+                                color: AppColors.primaryBlue,
+                                barWidth: 3,
+                                isStrokeCapRound: true,
+                                dotData: FlDotData(show: false),
+                                belowBarData: BarAreaData(
+                                  show: true,
+                                  color: AppColors.primaryBlue.withOpacity(0.1),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 24),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: const Text(
+                    AppStrings.deviceStatus,
                     style: TextStyle(
                       fontSize: 18,
                       fontWeight: FontWeight.bold,
                       color: AppColors.textPrimary,
                     ),
                   ),
-                  Text(
-                    'UPDATE 1M AGO',
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: AppColors.textSecondary,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 12),
-
-            // Metrics Grid
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: GridView.count(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                crossAxisCount: 2,
-                mainAxisSpacing: 12,
-                crossAxisSpacing: 12,
-                childAspectRatio: 1.3,
-                children: [
-                  MetricCard(
-                    title: AppStrings.turbidity,
-                    value: '2.4',
-                    unit: AppStrings.ntu,
-                    status: 'Jernih',
-                    statusColor: AppColors.accentGreen,
-                    icon: Icons.water_drop_outlined,
-                    trend: '-0.2',
-                    trendUp: false,
-                  ),
-                  MetricCard(
-                    title: AppStrings.pH,
-                    value: '7.2',
-                    unit: '',
-                    status: 'Normal',
-                    statusColor: AppColors.accentGreen,
-                    icon: Icons.science_outlined,
-                    trend: 'Stabil',
-                    trendUp: true,
-                  ),
-                  MetricCard(
-                    title: AppStrings.tds,
-                    value: '312',
-                    unit: AppStrings.ppm,
-                    status: 'Sedang',
-                    statusColor: AppColors.warningOrange,
-                    icon: Icons.opacity_outlined,
-                    trend: '+12',
-                    trendUp: true,
-                  ),
-                  MetricCard(
-                    title: AppStrings.temperature,
-                    value: '26.8',
-                    unit: AppStrings.celsius,
-                    status: 'Normal',
-                    statusColor: AppColors.accentGreen,
-                    icon: Icons.thermostat_outlined,
-                    trend: 'Stabil',
-                    trendUp: false,
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 24),
-
-            // Graph Section
-            Container(
-              margin: const EdgeInsets.symmetric(horizontal: 16),
-              padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(
-                color: AppColors.white,
-                borderRadius: BorderRadius.circular(16),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withOpacity(0.05),
-                    blurRadius: 10,
-                    offset: const Offset(0, 5),
-                  ),
-                ],
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      const Text(
-                        AppStrings.graphTitle,
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
-                          color: AppColors.textPrimary,
-                        ),
-                      ),
-                      IconButton(
-                        icon: const Icon(Icons.refresh, size: 20),
-                        color: AppColors.primaryBlue,
-                        onPressed: () {},
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 16),
-                  Row(
-                    children: [
-                      _buildPeriodButton(
-                        '1H',
-                        isSelected: _selectedPeriod == '1H',
-                      ),
-                      _buildPeriodButton(
-                        '6H',
-                        isSelected: _selectedPeriod == '6H',
-                      ),
-                      _buildPeriodButton(
-                        '24H',
-                        isSelected: _selectedPeriod == '24H',
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 16),
-                  SizedBox(
-                    height: 150,
-                    child: LineChart(
-                      LineChartData(
-                        gridData: FlGridData(show: false),
-                        titlesData: FlTitlesData(show: false),
-                        borderData: FlBorderData(show: false),
-                        lineBarsData: [
-                          LineChartBarData(
-                            spots: [
-                              const FlSpot(0, 3),
-                              const FlSpot(1, 4),
-                              const FlSpot(2, 3.5),
-                              const FlSpot(3, 5),
-                              const FlSpot(4, 4),
-                              const FlSpot(5, 6),
-                              const FlSpot(6, 5),
-                              const FlSpot(7, 7),
-                              const FlSpot(8, 6),
-                              const FlSpot(9, 5),
-                              const FlSpot(10, 4),
-                              const FlSpot(11, 5),
-                            ],
-                            isCurved: true,
-                            color: AppColors.primaryBlue,
-                            barWidth: 3,
-                            isStrokeCapRound: true,
-                            dotData: FlDotData(show: false),
-                            belowBarData: BarAreaData(
-                              show: true,
-                              color: AppColors.primaryBlue.withOpacity(0.1),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 24),
-
-            // Device Status
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: const Text(
-                AppStrings.deviceStatus,
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                  color: AppColors.textPrimary,
                 ),
-              ),
-            ),
-            const SizedBox(height: 12),
-            Container(
-              margin: const EdgeInsets.symmetric(horizontal: 16),
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: AppColors.white,
-                borderRadius: BorderRadius.circular(16),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withOpacity(0.05),
-                    blurRadius: 10,
-                    offset: const Offset(0, 5),
+                const SizedBox(height: 12),
+                Container(
+                  margin: const EdgeInsets.symmetric(horizontal: 16),
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: AppColors.white,
+                    borderRadius: BorderRadius.circular(16),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withOpacity(0.05),
+                        blurRadius: 10,
+                        offset: const Offset(0, 5),
+                      ),
+                    ],
                   ),
-                ],
-              ),
-              child: Column(
-                children: [
-                  _buildDeviceItem('ESP32 DevKit V1', 'IP 192.168.1.100', true),
-                  const Divider(height: 24),
-                  _buildSensorItem('Sensor Turbidity'),
-                  const SizedBox(height: 12),
-                  _buildSensorItem('Sensor pH'),
-                  const SizedBox(height: 12),
-                  _buildSensorItem('Sensor TDS'),
-                  const SizedBox(height: 12),
-                  _buildSensorItem('Sensor Suhu'),
-                ],
-              ),
+                  child: Column(
+                    children: [
+                      _buildDeviceItem(overview.device),
+                      const Divider(height: 24),
+                      ...overview.device.sensors.expand((sensor) => [
+                            _buildSensorItem(sensor.name, sensor.online),
+                            const SizedBox(height: 12),
+                          ]),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 24),
+              ],
             ),
-            const SizedBox(height: 24),
-          ],
-        ),
+          );
+        },
       ),
     );
+  }
+
+  Color _statusColor(String statusLevel) {
+    switch (statusLevel) {
+      case 'warning':
+        return AppColors.warningOrange;
+      case 'danger':
+        return AppColors.dangerRed;
+      default:
+        return AppColors.accentGreen;
+    }
   }
 
   Widget _buildPeriodButton(String period, {bool isSelected = false}) {
@@ -360,9 +439,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       margin: const EdgeInsets.only(right: 8),
       child: ElevatedButton(
         onPressed: () {
-          setState(() {
-            _selectedPeriod = period;
-          });
+          _setPeriod(period);
         },
         style: ElevatedButton.styleFrom(
           backgroundColor: isSelected ? AppColors.primaryBlue : AppColors.gray,
@@ -382,7 +459,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
-  Widget _buildDeviceItem(String name, String ip, bool isOnline) {
+  Widget _buildDeviceItem(DeviceStatus deviceStatus) {
     return Row(
       children: [
         Container(
@@ -403,7 +480,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                name,
+                deviceStatus.name,
                 style: const TextStyle(
                   fontWeight: FontWeight.w600,
                   color: AppColors.textPrimary,
@@ -411,7 +488,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 ),
               ),
               Text(
-                ip,
+                'IP ${deviceStatus.ip}',
                 style: TextStyle(
                   color: AppColors.textSecondary,
                   fontSize: 12,
@@ -423,7 +500,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
           decoration: BoxDecoration(
-            color: AppColors.accentGreen.withOpacity(0.1),
+            color: (deviceStatus.online ? AppColors.accentGreen : AppColors.dangerRed).withOpacity(0.1),
             borderRadius: BorderRadius.circular(12),
           ),
           child: Row(
@@ -437,10 +514,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 ),
               ),
               const SizedBox(width: 4),
-              const Text(
-                'ONLINE',
+              Text(
+                deviceStatus.online ? 'ONLINE' : 'OFFLINE',
                 style: TextStyle(
-                  color: AppColors.accentGreen,
+                  color: deviceStatus.online ? AppColors.accentGreen : AppColors.dangerRed,
                   fontSize: 10,
                   fontWeight: FontWeight.bold,
                 ),
@@ -452,19 +529,19 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
-  Widget _buildSensorItem(String sensorName) {
+  Widget _buildSensorItem(String sensorName, bool isOnline) {
     return Row(
       children: [
-        const Icon(
+        Icon(
           Icons.wifi,
-          color: AppColors.accentGreen,
+          color: isOnline ? AppColors.accentGreen : AppColors.dangerRed,
           size: 18,
         ),
         const SizedBox(width: 12),
         Expanded(
           child: Text(
             sensorName,
-            style: const TextStyle(
+            style: TextStyle(
               color: AppColors.textPrimary,
               fontSize: 14,
             ),
@@ -473,8 +550,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
         Container(
           width: 8,
           height: 8,
-          decoration: const BoxDecoration(
-            color: AppColors.accentGreen,
+          decoration: BoxDecoration(
+            color: isOnline ? AppColors.accentGreen : AppColors.dangerRed,
             shape: BoxShape.circle,
           ),
         ),
