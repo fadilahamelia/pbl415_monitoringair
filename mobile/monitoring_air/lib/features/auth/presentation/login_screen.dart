@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_strings.dart';
 import '../../../core/widgets/custom_button.dart';
@@ -101,10 +102,12 @@ class _LoginScreenState extends State<LoginScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text(
+                        Text(
                           AppStrings.loginTitle,
-                          style: TextStyle(
-                            fontSize: 24,
+                          style: GoogleFonts.inter(
+                            fontSize: 20,
+                            height: 1.5,
+                            letterSpacing: 0,
                             fontWeight: FontWeight.bold,
                             color: AppColors.textPrimary,
                           ),
@@ -112,19 +115,23 @@ class _LoginScreenState extends State<LoginScreen> {
                         const SizedBox(height: 8),
                         Text(
                           AppStrings.loginSubtitle,
-                          style: TextStyle(
+                          style: GoogleFonts.inter(
                             fontSize: 14,
-                            color: AppColors.textSecondary,
+                            height: 1.5,
+                            letterSpacing: 0,
+                            color: const Color(0xFF40474F),
+                            fontWeight: FontWeight.normal,
                           ),
                         ),
                         const SizedBox(height: 24),
-                        const Text(
+                        Text(
                           'ALAMAT EMAIL',
-                          style: TextStyle(
+                          style: GoogleFonts.inter(
                             fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.textSecondary,
+                            height: 1.5,
                             letterSpacing: 0.5,
+                            fontWeight: FontWeight.bold,
+                            color: const Color(0xFF40474F),
                           ),
                         ),
                         const SizedBox(height: 8),
@@ -144,12 +151,12 @@ class _LoginScreenState extends State<LoginScreen> {
                           },
                         ),
                         const SizedBox(height: 16),
-                        const Text(
+                        Text(
                           'KATA SANDI',
-                          style: TextStyle(
+                          style: GoogleFonts.inter(
                             fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.textSecondary,
+                            fontWeight: FontWeight.bold,
+                            color: const Color(0xFF40474F),
                             letterSpacing: 0.5,
                           ),
                         ),
@@ -256,7 +263,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           onPressed: () {},
                           icon: Image.network(
                             'https://www.google.com/favicon.ico',
-                            width: 20,
+                            width: 30,
                             height: 20,
                             errorBuilder: (context, error, stackTrace) {
                               return const Icon(Icons.g_mobiledata, size: 20);
@@ -264,9 +271,10 @@ class _LoginScreenState extends State<LoginScreen> {
                           ),
                           label: Text(
                             AppStrings.continueWithGoogle,
-                            style:  TextStyle(
-                              color: AppColors.textPrimary,
+                            style:  GoogleFonts.inter(
                               fontSize: 14,
+                              color: AppColors.textPrimary,
+                              fontWeight: FontWeight.w600,
                             ),
                           ),
                           style: OutlinedButton.styleFrom(
@@ -275,7 +283,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(12),
                             ),
-                            padding: const EdgeInsets.symmetric(vertical: 14),
+                            padding: const EdgeInsets.symmetric(vertical: 13),
                           ),
                         ),
                         const SizedBox(height: 24),
@@ -289,6 +297,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                 color:  AppColors.textSecondary,
                               ),
                             ),
+                            const SizedBox(height: 24),
                             TextButton(
                               onPressed: () {},
                               child: const Text(

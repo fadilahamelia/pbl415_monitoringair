@@ -14,7 +14,7 @@ class AppStrings {
   static const String orContinue = 'ATAU';
   static const String continueWithGoogle = 'Lanjutkan dengan Google';
   static const String noAccount = 'Belum punya akun?';
-  static const String signUp = 'Daftar Sekarang';
+  static const String signUp = 'Daftar';
   
   // Dashboard
   static const String live = 'LIVE';
