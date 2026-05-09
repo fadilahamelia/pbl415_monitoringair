@@ -12,16 +12,19 @@ class AIScreen extends StatefulWidget {
 class _AIScreenState extends State<AIScreen> {
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+
     return Scaffold(
-      backgroundColor: AppColors.backgroundColor,
+      backgroundColor: theme.scaffoldBackgroundColor,
       appBar: AppBar(
-        backgroundColor: AppColors.primaryBlue,
+        backgroundColor: isDark ? const Color(0xFF1E1E1E) : AppColors.primaryBlue,
         elevation: 0,
-        title: const Column(
+        title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              'AI Analisis',
+            const Text(
+              'AI Analysis',
               style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.bold,
@@ -29,40 +32,25 @@ class _AIScreenState extends State<AIScreen> {
               ),
             ),
             Text(
-              'ANALISIS DERET WAKTU BERBASIS AI',
+              'INTELLIGENT PREDICTIVE MONITORING',
               style: TextStyle(
-                fontSize: 12,
-                color: AppColors.white,
+                fontSize: 10,
+                color: AppColors.white.withOpacity(0.8),
+                letterSpacing: 1.1,
               ),
             ),
           ],
         ),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.notifications_outlined, color: AppColors.white),
-            onPressed: () {},
-          ),
-        ],
       ),
       body: SingleChildScrollView(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // AI Summary Section
-            _buildAISummarySection(),
-            
-            // Chart Section
-            _buildChartSection(),
-            
-            // Metrics Grid
-            _buildMetricsSection(),
-            
-            // Active Alert Section
-            _buildActiveAlertSection(),
-            
-            // Download PDF Button
-            _buildDownloadPDFButton(),
-            
+            _buildModelStatusHeader(isDark),
+            _buildSummaryCard(),
+            _buildPredictionChart(isDark),
+            _buildAnomalyWarnings(isDark),
+            _buildRecommendationsSection(isDark),
             const SizedBox(height: 30),
           ],
         ),
@@ -70,58 +58,34 @@ class _AIScreenState extends State<AIScreen> {
     );
   }
 
-  Widget _buildAISummarySection() {
+  Widget _buildModelStatusHeader(bool isDark) {
     return Container(
-      margin: const EdgeInsets.all(16),
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: AppColors.white,
-        borderRadius: BorderRadius.circular(12),
-        border: Border(
-          left: BorderSide(
-            color: AppColors.primaryBlue,
-            width: 4,
-          ),
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.05),
-            blurRadius: 10,
-            offset: const Offset(0, 5),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      color: AppColors.primaryBlue.withOpacity(0.05),
+      child: Row(
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              const Text(
-                'RINGKASAN AI — 14:32 WIB',
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.bold,
-                  color: AppColors.primaryBlue,
-                ),
-              ),
-              Container(
-                width: 12,
-                height: 12,
-                decoration: const BoxDecoration(
-                  color: AppColors.primaryBlue,
-                  shape: BoxShape.circle,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          const Text(
-            'Kualitas air dalam kondisi BAIK. Nilai turbidity stabil dan terus menurun. Nilai TDS mendekati batas atas, disarankan untuk memantau lebih lanjut.',
+          const Icon(Icons.auto_awesome, color: AppColors.primaryBlue, size: 16),
+          const SizedBox(width: 8),
+          Text(
+            'MODEL STATUS:',
             style: TextStyle(
-              fontSize: 14,
-              color: AppColors.textSecondary,
-              height: 1.5,
+              fontSize: 11,
+              fontWeight: FontWeight.bold,
+              color: isDark ? Colors.white70 : AppColors.textSecondary,
+            ),
+          ),
+          const SizedBox(width: 8),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+            decoration: BoxDecoration(
+              color: AppColors.warningOrange.withOpacity(0.1),
+              borderRadius: BorderRadius.circular(4),
+              border: Border.all(color: AppColors.warningOrange.withOpacity(0.3)),
+            ),
+            child: const Text(
+              'TRAINING IN PROGRESS',
+              style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: AppColors.warningOrange),
             ),
           ),
         ],
@@ -129,303 +93,187 @@ class _AIScreenState extends State<AIScreen> {
     );
   }
 
-  Widget _buildChartSection() {
+  Widget _buildSummaryCard() {
     return Container(
       margin: const EdgeInsets.all(16),
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: AppColors.white,
-        borderRadius: BorderRadius.circular(12),
+        gradient: LinearGradient(
+          colors: [AppColors.primaryBlue, AppColors.primaryBlue.withOpacity(0.8)],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(20),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
-            blurRadius: 10,
-            offset: const Offset(0, 5),
+            color: AppColors.primaryBlue.withOpacity(0.3),
+            blurRadius: 15,
+            offset: const Offset(0, 8),
           ),
         ],
       ),
-      child: Column(
+      child: const Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SizedBox(
-            height: 250,
-            child: LineChart(
-              LineChartData(
-                gridData: FlGridData(
-                  show: true,
-                  drawVerticalLine: true,
-                  getDrawingHorizontalLine: (value) {
-                    return FlLine(
-                      color: AppColors.gray.withOpacity(0.5),
-                      strokeWidth: 1,
-                    );
-                  },
-                  getDrawingVerticalLine: (value) {
-                    return FlLine(
-                      color: AppColors.gray.withOpacity(0.5),
-                      strokeWidth: 1,
-                    );
-                  },
-                ),
-                titlesData: FlTitlesData(
-                  rightTitles: AxisTitles(
-                    sideTitles: SideTitles(showTitles: false),
-                  ),
-                  topTitles: AxisTitles(
-                    sideTitles: SideTitles(showTitles: false),
-                  ),
-                  bottomTitles: AxisTitles(
-                    sideTitles: SideTitles(
-                      showTitles: true,
-                      getTitlesWidget: (value, meta) {
-                        const titles = ['10:00', '14:00', '18:00', '22:00'];
-                        if (value.toInt() < titles.length) {
-                          return Text(
-                            titles[value.toInt()],
-                            style: const TextStyle(
-                              color: AppColors.textSecondary,
-                              fontSize: 12,
-                            ),
-                          );
-                        }
-                        return const SizedBox.shrink();
-                      },
-                    ),
-                  ),
-                  leftTitles: AxisTitles(
-                    sideTitles: SideTitles(
-                      showTitles: false,
-                    ),
-                  ),
-                ),
-                borderData: FlBorderData(show: false),
-                lineBarsData: [
-                  // Actual Data Line
-                  LineChartBarData(
-                    spots: [
-                      const FlSpot(0, 3),
-                      const FlSpot(1, 2.5),
-                      const FlSpot(2, 3.5),
-                      const FlSpot(3, 4),
-                    ],
-                    isCurved: true,
-                    color: AppColors.primaryBlue,
-                    barWidth: 3,
-                    isStrokeCapRound: true,
-                    dotData: FlDotData(
-                      show: true,
-                      getDotPainter: (spot, percent, barData, index) {
-                        return FlDotCirclePainter(
-                          radius: 4,
-                          color: AppColors.primaryBlue,
-                          strokeWidth: 2,
-                          strokeColor: AppColors.white,
-                        );
-                      },
-                    ),
-                  ),
-                  // Predicted Data Line
-                  LineChartBarData(
-                    spots: [
-                      const FlSpot(0, 3),
-                      const FlSpot(1, 2.8),
-                      const FlSpot(2, 3.2),
-                      const FlSpot(3, 3.8),
-                    ],
-                    isCurved: true,
-                    color: AppColors.primaryBlue.withOpacity(0.5),
-                    barWidth: 2,
-                    isStrokeCapRound: true,
-                    dashArray: [5, 5],
-                    dotData: FlDotData(show: false),
-                  ),
-                ],
-              ),
-            ),
+          Text(
+            'Ringkasan AI Hari Ini',
+            style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold),
           ),
-          const SizedBox(height: 16),
-          Row(
-            children: [
-              Row(
-                children: [
-                  Container(
-                    width: 3,
-                    height: 12,
-                    color: AppColors.primaryBlue,
-                  ),
-                  const SizedBox(width: 6),
-                  const Text(
-                    'DATA AKTUAL',
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.primaryBlue,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(width: 24),
-              Row(
-                children: [
-                  Container(
-                    width: 3,
-                    height: 12,
-                    color: AppColors.primaryBlue,
-                  ),
-                  const SizedBox(width: 6),
-                  const Text(
-                    'PREDIKSI AI',
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.textSecondary,
-                    ),
-                  ),
-                ],
-              ),
-            ],
+          SizedBox(height: 12),
+          Text(
+            'Berdasarkan pola data 24 jam terakhir, sistem mendeteksi tren kenaikan TDS yang tidak wajar pada pukul 02:00 dini hari. Model memprediksi potensi penurunan kualitas air dalam 6 jam ke depan.',
+            style: TextStyle(color: Colors.white, fontSize: 13, height: 1.5),
           ),
         ],
       ),
     );
   }
 
-  Widget _buildMetricsSection() {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: Column(
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: _buildMetricCard(
-                  title: 'ANOMALI HARI INI',
-                  value: '0',
-                  unit: '',
-                  description: 'Tidak ada anomali',
-                  descriptionColor: AppColors.accentGreen,
-                  icon: Icons.check_circle_outline,
-                  iconColor: AppColors.accentGreen,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: _buildMetricCard(
-                  title: 'SKOR KUALITAS',
-                  value: '92',
-                  unit: '/100',
-                  description: 'Sangat Baik',
-                  descriptionColor: AppColors.primaryBlue,
-                  icon: Icons.star,
-                  iconColor: AppColors.primaryBlue,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              Expanded(
-                child: _buildMetricCard(
-                  title: 'TREN TURBIDITY',
-                  value: '',
-                  unit: '',
-                  description: 'Menurun (Baik)',
-                  descriptionColor: AppColors.accentGreen,
-                  icon: Icons.trending_down,
-                  iconColor: AppColors.accentGreen,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: _buildMetricCard(
-                  title: 'PREDIKSI STATUS',
-                  value: '',
-                  unit: '',
-                  description: 'Stabil 6 jam ke depan',
-                  descriptionColor: AppColors.primaryBlue,
-                  icon: Icons.check_circle,
-                  iconColor: AppColors.primaryBlue,
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildMetricCard({
-    required String title,
-    required String value,
-    required String unit,
-    required String description,
-    required Color descriptionColor,
-    required IconData icon,
-    required Color iconColor,
-  }) {
+  Widget _buildPredictionChart(bool isDark) {
     return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 16),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.white,
-        borderRadius: BorderRadius.circular(12),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.05),
-            blurRadius: 10,
-            offset: const Offset(0, 5),
-          ),
-        ],
+        color: isDark ? const Color(0xFF1E1E1E) : Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: isDark ? Colors.white10 : const Color(0xFFF0F4F8)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            title,
-            style: const TextStyle(
-              fontSize: 11,
-              fontWeight: FontWeight.w600,
-              color: AppColors.textSecondary,
+            'Prediksi Parameter (Next 12h)',
+            style: TextStyle(
+              fontWeight: FontWeight.bold,
+              fontSize: 14,
+              color: isDark ? Colors.white : AppColors.textPrimary,
+            ),
+          ),
+          const SizedBox(height: 20),
+          SizedBox(
+            height: 180,
+            child: LineChart(
+              LineChartData(
+                gridData: const FlGridData(show: false),
+                titlesData: const FlTitlesData(show: false),
+                borderData: FlBorderData(show: false),
+                lineBarsData: [
+                  LineChartBarData(
+                    spots: [
+                      const FlSpot(0, 3), const FlSpot(1, 3.5), const FlSpot(2, 3.2),
+                      const FlSpot(3, 4.5), const FlSpot(4, 5.2), const FlSpot(5, 4.8),
+                    ],
+                    isCurved: true,
+                    color: AppColors.primaryBlue,
+                    barWidth: 4,
+                    dotData: const FlDotData(show: false),
+                    belowBarData: BarAreaData(
+                      show: true,
+                      color: AppColors.primaryBlue.withOpacity(0.1),
+                    ),
+                  ),
+                  LineChartBarData(
+                    spots: [
+                      const FlSpot(5, 4.8), const FlSpot(6, 4.5), const FlSpot(7, 4.0),
+                      const FlSpot(8, 3.8), const FlSpot(9, 3.5), const FlSpot(10, 3.2),
+                    ],
+                    isCurved: true,
+                    color: AppColors.primaryBlue.withOpacity(0.3),
+                    barWidth: 3,
+                    dashArray: [5, 5],
+                    dotData: const FlDotData(show: false),
+                  ),
+                ],
+              ),
             ),
           ),
           const SizedBox(height: 12),
-          if (value.isNotEmpty)
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.baseline,
-              textBaseline: TextBaseline.alphabetic,
+          Row(
+            children: [
+              _buildChartLegend(AppColors.primaryBlue, 'Actual', isDark),
+              const SizedBox(width: 16),
+              _buildChartLegend(AppColors.primaryBlue.withOpacity(0.4), 'AI Predicted', isDark),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildChartLegend(Color color, String label, bool isDark) {
+    return Row(
+      children: [
+        Container(width: 12, height: 4, decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(2))),
+        const SizedBox(width: 6),
+        Text(
+          label,
+          style: TextStyle(
+            fontSize: 11,
+            color: isDark ? Colors.white54 : AppColors.textSecondary,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildAnomalyWarnings(bool isDark) {
+    return Padding(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Peringatan Anomali (Terdeteksi AI)',
+            style: TextStyle(
+              fontWeight: FontWeight.bold,
+              fontSize: 14,
+              color: isDark ? Colors.white : AppColors.textPrimary,
+            ),
+          ),
+          const SizedBox(height: 12),
+          _buildWarningItem(
+            'Lonjakan TDS Abnormal',
+            'Terdeteksi kenaikan mendadak 45% dalam 15 menit.',
+            AppColors.dangerRed,
+            isDark,
+          ),
+          const SizedBox(height: 8),
+          _buildWarningItem(
+            'Ketidakstabilan Sensor pH',
+            'Fluktuasi data tidak sesuai dengan pola normal lingkungan.',
+            AppColors.warningOrange,
+            isDark,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildWarningItem(String title, String desc, Color color, bool isDark) {
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: color.withOpacity(0.05),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: color.withOpacity(0.2)),
+      ),
+      child: Row(
+        children: [
+          Icon(Icons.warning_amber_rounded, color: color, size: 20),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                Text(title, style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: color)),
                 Text(
-                  value,
-                  style: const TextStyle(
-                    fontSize: 28,
-                    fontWeight: FontWeight.bold,
-                    color: AppColors.primaryBlue,
-                  ),
-                ),
-                const SizedBox(width: 4),
-                Text(
-                  unit,
-                  style: const TextStyle(
-                    fontSize: 14,
-                    color: AppColors.textSecondary,
+                  desc,
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: isDark ? Colors.white60 : AppColors.textSecondary,
                   ),
                 ),
               ],
-            ),
-          const SizedBox(height: 8),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-            decoration: BoxDecoration(
-              color: descriptionColor.withOpacity(0.1),
-              borderRadius: BorderRadius.circular(6),
-            ),
-            child: Text(
-              description,
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-                color: descriptionColor,
-              ),
             ),
           ),
         ],
@@ -433,82 +281,47 @@ class _AIScreenState extends State<AIScreen> {
     );
   }
 
-  Widget _buildActiveAlertSection() {
+  Widget _buildRecommendationsSection(bool isDark) {
     return Container(
-      margin: const EdgeInsets.all(16),
-      padding: const EdgeInsets.all(16),
+      margin: const EdgeInsets.symmetric(horizontal: 16),
+      padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: AppColors.warningOrange.withOpacity(0.1),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: AppColors.warningOrange.withOpacity(0.3),
-        ),
+        color: isDark ? const Color(0xFF1E1E1E) : const Color(0xFFF8FAFC),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: isDark ? Colors.white10 : const Color(0xFFE2E8F0)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'Peringatan Aktif',
-            style: TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.bold,
-              color: AppColors.textPrimary,
-            ),
+          Row(
+            children: [
+              const Icon(Icons.lightbulb_outline, color: AppColors.accentGreen),
+              const SizedBox(width: 8),
+              Text(
+                'Rekomendasi Tindakan AI',
+                style: TextStyle(
+                  fontWeight: FontWeight.bold,
+                  fontSize: 15,
+                  color: isDark ? Colors.white : AppColors.textPrimary,
+                ),
+              ),
+            ],
           ),
-          const SizedBox(height: 12),
-          Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: AppColors.warningOrange.withOpacity(0.15),
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(
-                    color: AppColors.warningOrange,
-                    borderRadius: BorderRadius.circular(6),
-                  ),
-                  child: const Icon(
-                    Icons.warning,
-                    color: AppColors.white,
-                    size: 20,
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text(
-                        'TDS mendekati batas atas',
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w600,
-                          color: AppColors.textPrimary,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      const Text(
-                        '312/350 ppm',
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: AppColors.textSecondary,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const Text(
-                  '14:32',
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.warningOrange,
-                  ),
-                ),
-              ],
+          const SizedBox(height: 16),
+          _buildRecItem('1', 'Bersihkan probe sensor TDS untuk memastikan pembacaan akurat.', isDark),
+          _buildRecItem('2', 'Periksa filter air tahap kedua, terdeteksi penurunan efisiensi filtrasi.', isDark),
+          _buildRecItem('3', 'Lakukan kalibrasi ulang pada sensor pH untuk sinkronisasi model AI.', isDark),
+          const SizedBox(height: 20),
+          SizedBox(
+            width: double.infinity,
+            child: TextButton(
+              onPressed: () {},
+              style: TextButton.styleFrom(
+                backgroundColor: AppColors.primaryBlue.withOpacity(0.1),
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              ),
+              child: const Text('Lihat Laporan Detail', style: TextStyle(fontWeight: FontWeight.bold, color: AppColors.primaryBlue)),
             ),
           ),
         ],
@@ -516,35 +329,28 @@ class _AIScreenState extends State<AIScreen> {
     );
   }
 
-  Widget _buildDownloadPDFButton() {
-    return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 16),
-      child: OutlinedButton(
-        onPressed: () {
-          // TODO: Implement PDF download
-        },
-        style: OutlinedButton.styleFrom(
-          padding: const EdgeInsets.symmetric(vertical: 14),
-          side: const BorderSide(color: AppColors.primaryBlue, width: 2),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
+  Widget _buildRecItem(String number, String text, bool isDark) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            padding: const EdgeInsets.all(6),
+            decoration: const BoxDecoration(color: AppColors.primaryBlue, shape: BoxShape.circle),
+            child: Text(number, style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold)),
           ),
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            const Icon(Icons.download, color: AppColors.primaryBlue),
-            const SizedBox(width: 8),
-            const Text(
-              'Unduh Laporan PDF',
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              text,
               style: TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w600,
-                color: AppColors.primaryBlue,
+                fontSize: 13,
+                color: isDark ? Colors.white70 : AppColors.textSecondary,
               ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

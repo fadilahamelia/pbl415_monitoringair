@@ -4,6 +4,7 @@ const cors = require('cors');
 const dashboardRoutes = require('./routes/v1/dashboard.routes');
 const sensorRoutes = require('./routes/v1/sensors.routes');
 const deviceRoutes = require('./routes/v1/device.routes');
+const telemetryRoutes = require('./routes/v1/telemetry.routes');
 
 function createApp() {
   const app = express();
@@ -19,6 +20,7 @@ function createApp() {
   app.use(`${apiPrefix}/dashboard`, dashboardRoutes);
   app.use(`${apiPrefix}/sensors`, sensorRoutes);
   app.use(`${apiPrefix}/device`, deviceRoutes);
+  app.use(`${apiPrefix}/telemetry`, telemetryRoutes);
 
   app.use((req, res) => {
     res.status(404).json({

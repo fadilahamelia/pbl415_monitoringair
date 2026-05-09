@@ -39,15 +39,17 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    
     return Scaffold(
-      backgroundColor: AppColors.backgroundColor,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
-        backgroundColor: AppColors.primaryBlue,
+        backgroundColor: isDark ? const Color(0xFF1E1E1E) : AppColors.primaryBlue,
         elevation: 0,
-        title: const Column(
+        title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
+            const Text(
               AppStrings.appName,
               style: TextStyle(
                 fontSize: 18,
@@ -59,7 +61,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
               'Monitoring Kualitas Air Real-Time',
               style: TextStyle(
                 fontSize: 12,
-                color: AppColors.white,
+                color: AppColors.white.withOpacity(0.8),
               ),
             ),
           ],
@@ -107,38 +109,38 @@ class _DashboardScreenState extends State<DashboardScreen> {
         future: _overviewFuture,
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(
-              child: CircularProgressIndicator(color: AppColors.primaryBlue),
+            return Center(
+              child: CircularProgressIndicator(color: isDark ? Colors.white : AppColors.primaryBlue),
             );
           }
 
-          if (snapshot.hasError) {
+          if (snapshot.hasError || snapshot.data == null) {
             return Center(
               child: Padding(
                 padding: const EdgeInsets.all(24),
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    const Icon(
+                    Icon(
                       Icons.cloud_off_outlined,
                       size: 56,
-                      color: AppColors.textSecondary,
+                      color: isDark ? Colors.white54 : AppColors.textSecondary,
                     ),
                     const SizedBox(height: 12),
-                    const Text(
+                    Text(
                       'Gagal memuat data dari backend',
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.bold,
-                        color: AppColors.textPrimary,
+                        color: isDark ? Colors.white : AppColors.textPrimary,
                       ),
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      snapshot.error.toString(),
+                      snapshot.error?.toString() ?? 'Data is null',
                       textAlign: TextAlign.center,
-                      style: const TextStyle(color: AppColors.textSecondary),
+                      style: TextStyle(color: isDark ? Colors.white38 : AppColors.textSecondary),
                     ),
                     const SizedBox(height: 16),
                     ElevatedButton(
@@ -191,8 +193,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
                           children: [
                             Text(
                               warning.title,
-                              style: const TextStyle(
-                                color: AppColors.textPrimary,
+                              style: TextStyle(
+                                color: isDark ? Colors.white : AppColors.textPrimary,
                                 fontWeight: FontWeight.w600,
                                 fontSize: 14,
                               ),
@@ -215,19 +217,19 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const Text(
+                      Text(
                         AppStrings.currentCondition,
                         style: TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.bold,
-                          color: AppColors.textPrimary,
+                          color: isDark ? Colors.white : AppColors.textPrimary,
                         ),
                       ),
                       Text(
                         latest.updatedLabel,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 12,
-                          color: AppColors.textSecondary,
+                          color: isDark ? Colors.white54 : AppColors.textSecondary,
                         ),
                       ),
                     ],
@@ -237,9 +239,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   padding: const EdgeInsets.fromLTRB(16, 6, 16, 0),
                   child: Text(
                     latest.currentCondition,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 12,
-                      color: AppColors.textSecondary,
+                      color: isDark ? Colors.white70 : AppColors.textSecondary,
                       height: 1.4,
                     ),
                   ),
@@ -303,7 +305,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   margin: const EdgeInsets.symmetric(horizontal: 16),
                   padding: const EdgeInsets.all(20),
                   decoration: BoxDecoration(
-                    color: AppColors.white,
+                    color: isDark ? const Color(0xFF1E1E1E) : AppColors.white,
                     borderRadius: BorderRadius.circular(16),
                     boxShadow: [
                       BoxShadow(
@@ -319,12 +321,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          const Text(
+                          Text(
                             AppStrings.graphTitle,
                             style: TextStyle(
                               fontSize: 16,
                               fontWeight: FontWeight.bold,
-                              color: AppColors.textPrimary,
+                              color: isDark ? Colors.white : AppColors.textPrimary,
                             ),
                           ),
                           IconButton(
@@ -351,8 +353,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         height: 150,
                         child: LineChart(
                           LineChartData(
-                            gridData: FlGridData(show: false),
-                            titlesData: FlTitlesData(show: false),
+                            gridData: const FlGridData(show: false),
+                            titlesData: const FlTitlesData(show: false),
                             borderData: FlBorderData(show: false),
                             lineBarsData: [
                               LineChartBarData(
@@ -363,7 +365,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                 color: AppColors.primaryBlue,
                                 barWidth: 3,
                                 isStrokeCapRound: true,
-                                dotData: FlDotData(show: false),
+                                dotData: const FlDotData(show: false),
                                 belowBarData: BarAreaData(
                                   show: true,
                                   color: AppColors.primaryBlue.withOpacity(0.1),
@@ -378,13 +380,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 ),
                 const SizedBox(height: 24),
                 Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: const Text(
+                  padding:  const EdgeInsets.symmetric(horizontal: 16),
+                  child:  Text(
                     AppStrings.deviceStatus,
                     style: TextStyle(
                       fontSize: 18,
                       fontWeight: FontWeight.bold,
-                      color: AppColors.textPrimary,
+                      color: isDark ? Colors.white : AppColors.textPrimary,
                     ),
                   ),
                 ),
@@ -393,7 +395,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   margin: const EdgeInsets.symmetric(horizontal: 16),
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
-                    color: AppColors.white,
+                    color: isDark ? const Color(0xFF1E1E1E) : AppColors.white,
                     borderRadius: BorderRadius.circular(16),
                     boxShadow: [
                       BoxShadow(
@@ -405,10 +407,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   ),
                   child: Column(
                     children: [
-                      _buildDeviceItem(overview.device),
-                      const Divider(height: 24),
+                      _buildDeviceItem(overview.device, isDark),
+                      Divider(height: 24, color: isDark ? Colors.white10 : null),
                       ...overview.device.sensors.expand((sensor) => [
-                            _buildSensorItem(sensor.name, sensor.online),
+                            _buildSensorItem(sensor.name, sensor.online, isDark),
                             const SizedBox(height: 12),
                           ]),
                     ],
@@ -459,7 +461,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
-  Widget _buildDeviceItem(DeviceStatus deviceStatus) {
+  Widget _buildDeviceItem(DeviceStatus deviceStatus, bool isDark) {
     return Row(
       children: [
         Container(
@@ -481,16 +483,16 @@ class _DashboardScreenState extends State<DashboardScreen> {
             children: [
               Text(
                 deviceStatus.name,
-                style: const TextStyle(
+                style: TextStyle(
                   fontWeight: FontWeight.w600,
-                  color: AppColors.textPrimary,
+                  color: isDark ? Colors.white : AppColors.textPrimary,
                   fontSize: 14,
                 ),
               ),
               Text(
                 'IP ${deviceStatus.ip}',
                 style: TextStyle(
-                  color: AppColors.textSecondary,
+                  color: isDark ? Colors.white54 : AppColors.textSecondary,
                   fontSize: 12,
                 ),
               ),
@@ -508,8 +510,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
               Container(
                 width: 6,
                 height: 6,
-                decoration: const BoxDecoration(
-                  color: AppColors.accentGreen,
+                decoration: BoxDecoration(
+                  color: deviceStatus.online ? AppColors.accentGreen : AppColors.dangerRed,
                   shape: BoxShape.circle,
                 ),
               ),
@@ -529,7 +531,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
-  Widget _buildSensorItem(String sensorName, bool isOnline) {
+  Widget _buildSensorItem(String sensorName, bool isOnline, bool isDark) {
     return Row(
       children: [
         Icon(
@@ -542,7 +544,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
           child: Text(
             sensorName,
             style: TextStyle(
-              color: AppColors.textPrimary,
+              color: isDark ? Colors.white : AppColors.textPrimary,
               fontSize: 14,
             ),
           ),

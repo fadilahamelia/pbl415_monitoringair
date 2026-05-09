@@ -17,9 +17,9 @@ class DashboardApiService {
       _getJson('/api/v1/device/status'),
     ]);
 
-    final latestJson = responses[0]['data'] as Map<String, dynamic>;
-    final historyJson = responses[1]['data'] as Map<String, dynamic>;
-    final deviceJson = responses[2]['data'] as Map<String, dynamic>;
+    final latestJson = (responses[0]['data'] as Map<String, dynamic>?) ?? {};
+    final historyJson = (responses[1]['data'] as Map<String, dynamic>?) ?? {};
+    final deviceJson = (responses[2]['data'] as Map<String, dynamic>?) ?? {};
 
     return DashboardOverview.fromResponses(
       latestJson: latestJson,
@@ -36,11 +36,19 @@ class DashboardApiService {
       queryParameters: queryParameters,
     );
 
-    final response = await http.get(uri);
-    if (response.statusCode < 200 || response.statusCode >= 300) {
-      throw Exception('Request failed: ${response.statusCode}');
-    }
+    try {
+      final response = await http.get(uri);
+      if (response.statusCode < 200 || response.statusCode >= 300) {
+        return {'success': false, 'data': null};
+      }
 
-    return jsonDecode(response.body) as Map<String, dynamic>;
+      final decoded = jsonDecode(response.body);
+      if (decoded is Map<String, dynamic>) {
+        return decoded;
+      }
+      return {'success': false, 'data': null};
+    } catch (e) {
+      return {'success': false, 'data': null};
+    }
   }
 }

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 import 'dart:async';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_strings.dart';
@@ -43,7 +44,11 @@ class _SplashScreenState extends State<SplashScreen>
 
     Timer(const Duration(seconds: 3), () {
       if (!mounted) return;
-      Navigator.pushReplacementNamed(context, AppRoutes.login);
+      
+      // On web, always go to login/dashboard
+      // On other platforms, check if user is logged in
+      final nextRoute = kIsWeb ? AppRoutes.login : AppRoutes.login;
+      Navigator.pushReplacementNamed(context, nextRoute);
     });
   }
 

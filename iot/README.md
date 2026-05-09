@@ -27,3 +27,9 @@ Modul IoT untuk akuisisi data kualitas air dari 4 sensor (turbidity, pH, TDS, su
 - `protocols/mqtt/` -> Topik, QoS, dan aturan komunikasi MQTT.
 - `protocols/payload_schema/` -> Kontrak schema payload telemetri.
 - `tests/` -> Pengujian unit dan integrasi IoT.
+
+## Setup Firmware ESP32
+
+- Isi `WIFI_SSID` dan `WIFI_PASSWORD` di `firmware/esp32_gateway/esp32_gateway.ino`.
+- Ganti `BACKEND_URL` ke alamat backend yang bisa diakses ESP32.
+- ESP32 menerima JSON dari Arduino Uno lewat serial, lalu mengirim payload ke `POST /api/v1/telemetry`.

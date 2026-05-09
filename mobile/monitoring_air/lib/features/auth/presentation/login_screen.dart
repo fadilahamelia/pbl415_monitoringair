@@ -1,14 +1,64 @@
 import 'package:flutter/material.dart';
-
+import 'package:flutter/foundation.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_strings.dart';
 import '../../../routes/app_routes.dart';
+import '../data/services/auth_service.dart';
 
-class LoginScreen extends StatelessWidget {
+class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
 
-  void _handleGoogleLogin(BuildContext context) {
-    Navigator.pushReplacementNamed(context, AppRoutes.dashboard);
+  @override
+  State<LoginScreen> createState() => _LoginScreenState();
+}
+
+class _LoginScreenState extends State<LoginScreen> {
+  final AuthService _authService = AuthService();
+  bool _isLoading = false;
+
+  Future<void> _handleGoogleLogin() async {
+    setState(() {
+      _isLoading = true;
+    });
+
+    try {
+      final user = await _authService.signInWithGoogle();
+      if (user != null && mounted) {
+        Navigator.pushReplacementNamed(context, AppRoutes.dashboard);
+      } else if (mounted) {
+        _showErrorSnackBar('Login dibatalkan');
+      }
+    } catch (e) {
+      if (!mounted) {
+        return;
+      }
+
+      final errorText = e.toString();
+      if (errorText.contains('ApiException: 10') ||
+          errorText.contains('sign_in_failed')) {
+        _showErrorSnackBar(
+          'Login Google gagal. Cek OAuth consent screen, test user, SHA-1, dan Firebase Auth.',
+        );
+      } else {
+        _showErrorSnackBar('Gagal login: $e');
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
+    }
+  }
+
+  void _showErrorSnackBar(String message) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message),
+        backgroundColor: Colors.red,
+        duration: const Duration(seconds: 3),
+      ),
+    );
   }
 
   @override
@@ -43,6 +93,33 @@ class LoginScreen extends StatelessWidget {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
+                    if (kIsWeb)
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(12),
+                        margin: const EdgeInsets.only(bottom: 16),
+                        decoration: BoxDecoration(
+                          color: Colors.blue.withOpacity(0.1),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: Colors.blue.withOpacity(0.3)),
+                        ),
+                        child: const Row(
+                          children: [
+                            Icon(Icons.info, size: 20, color: Colors.blue),
+                            SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                'Mode Preview - Google Sign-In akan aktif setelah Firebase web config',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: Colors.blue,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
                     Container(
                       width: 88,
                       height: 88,
@@ -107,11 +184,26 @@ class LoginScreen extends StatelessWidget {
                       width: double.infinity,
                       height: 52,
                       child: ElevatedButton.icon(
-                        onPressed: () => _handleGoogleLogin(context),
-                        icon: const Icon(Icons.g_mobiledata, size: 28),
-                        label: const Text(
-                          AppStrings.continueWithGoogle,
-                          style: TextStyle(
+                        onPressed: kIsWeb ? null : (_isLoading ? null : _handleGoogleLogin),
+                        icon: _isLoading
+                            ? const SizedBox(
+                                width: 24,
+                                height: 24,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  valueColor: AlwaysStoppedAnimation<Color>(
+                                    AppColors.primaryBlue,
+                                  ),
+                                ),
+                              )
+                            : const Icon(Icons.g_mobiledata, size: 28),
+                        label: Text(
+                          kIsWeb
+                              ? 'Google Sign-In (tidak tersedia di web)'
+                              : (_isLoading
+                                  ? 'Sedang Login...'
+                                  : AppStrings.continueWithGoogle),
+                          style: const TextStyle(
                             fontSize: 15,
                             fontWeight: FontWeight.w700,
                           ),
@@ -119,6 +211,8 @@ class LoginScreen extends StatelessWidget {
                         style: ElevatedButton.styleFrom(
                           backgroundColor: AppColors.white,
                           foregroundColor: AppColors.textPrimary,
+                          disabledBackgroundColor: AppColors.white.withOpacity(0.6),
+                          disabledForegroundColor: AppColors.textPrimary.withOpacity(0.6),
                           elevation: 0,
                           side: const BorderSide(color: AppColors.gray),
                           shape: RoundedRectangleBorder(
@@ -127,6 +221,33 @@ class LoginScreen extends StatelessWidget {
                         ),
                       ),
                     ),
+                    if (kIsWeb) ...[
+                      const SizedBox(height: 16),
+                      ElevatedButton(
+                        onPressed: () {
+                          // For demo purpose, skip auth and go to dashboard
+                          Navigator.pushReplacementNamed(context, AppRoutes.dashboard);
+                        },
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppColors.primaryBlue,
+                          foregroundColor: Colors.white,
+                          elevation: 2,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                        ),
+                        child: const Padding(
+                          padding: EdgeInsets.symmetric(vertical: 12),
+                          child: Text(
+                            'Lanjut ke Dashboard (Preview)',
+                            style: TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
                   ],
                 ),
               ),
