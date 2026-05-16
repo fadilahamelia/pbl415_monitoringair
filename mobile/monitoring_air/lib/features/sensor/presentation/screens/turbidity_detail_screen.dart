@@ -1,27 +1,73 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../../../core/constants/app_colors.dart';
+import '../../../dashboard/data/models/dashboard_overview.dart';
+import '../../../dashboard/data/services/dashboard_api_service.dart';
 
-class TurbidityDetailScreen extends StatelessWidget {
+class TurbidityDetailScreen extends StatefulWidget {
   const TurbidityDetailScreen({super.key});
 
   @override
+  State<TurbidityDetailScreen> createState() => _TurbidityDetailScreenState();
+}
+
+class _TurbidityDetailScreenState extends State<TurbidityDetailScreen> {
+  final DashboardApiService _apiService = const DashboardApiService();
+  Timer? _timer;
+  DashboardOverview? _overview;
+  bool _isLoading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _fetchData();
+    _timer = Timer.periodic(const Duration(seconds: 5), (_) => _fetchData());
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _fetchData() async {
+    try {
+      final overview = await _apiService.fetchDashboardOverview('24h');
+      if (mounted) {
+        setState(() {
+          _overview = overview;
+          _isLoading = false;
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() => _isLoading = false);
+      }
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final metric = _overview?.latest.metrics['turbidity'];
+    final bool isOnline = _overview?.device.online ?? false;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
     return Scaffold(
-      backgroundColor: AppColors.backgroundColor,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
-        backgroundColor: AppColors.backgroundColor,
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         elevation: 0,
         scrolledUnderElevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: AppColors.primaryBlue),
+          icon: Icon(Icons.arrow_back, color: isDark ? Colors.white : AppColors.primaryBlue),
           onPressed: () => Navigator.pop(context),
         ),
-        title: const Text(
+        title: Text(
           'Turbidity Sensor',
           style: TextStyle(
             fontSize: 20,
             fontWeight: FontWeight.w700,
-            color: AppColors.primaryBlue,
+            color: isDark ? Colors.white : AppColors.primaryBlue,
           ),
         ),
         actions: [
@@ -29,73 +75,75 @@ class TurbidityDetailScreen extends StatelessWidget {
             margin: const EdgeInsets.symmetric(vertical: 10),
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
             decoration: BoxDecoration(
-              color: AppColors.white,
+              color: isDark ? const Color(0xFF1E1E1E) : AppColors.white,
               borderRadius: BorderRadius.circular(20),
               boxShadow: [
                 BoxShadow(
-                  color: AppColors.textSecondary.withOpacity(0.15),
+                  color: Colors.black.withOpacity(0.1),
                   blurRadius: 10,
                   offset: const Offset(0, 4),
                 ),
               ],
             ),
             child: Row(
-              children: const [
-                Icon(Icons.circle, color: AppColors.accentGreen, size: 10),
-                SizedBox(width: 6),
+              children: [
+                Icon(Icons.circle, color: isOnline ? AppColors.accentGreen : AppColors.dangerRed, size: 10),
+                const SizedBox(width: 6),
                 Text(
-                  'LIVE',
+                  isOnline ? 'LIVE' : 'OFFLINE',
                   style: TextStyle(
                     fontWeight: FontWeight.w700,
-                    color: AppColors.textPrimary,
+                    fontSize: 12,
+                    color: isDark ? Colors.white : AppColors.textPrimary,
                   ),
                 ),
               ],
             ),
           ),
-          IconButton(
-            icon: const Icon(Icons.more_vert, color: AppColors.textSecondary),
-            onPressed: () {},
-          ),
-          const SizedBox(width: 8),
+          const SizedBox(width: 16),
         ],
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            _buildCurrentValueCard(),
-            const SizedBox(height: 14),
-            _buildStatsGrid(),
-            const SizedBox(height: 14),
-            _buildHistoryCard(),
-            const SizedBox(height: 14),
-            _buildThresholdCard(),
-            const SizedBox(height: 14),
-            const Text(
-              'Riwayat Terbaru',
-              style: TextStyle(
-                fontSize: 34 / 2,
-                fontWeight: FontWeight.w700,
-                color: Color(0xFF1D252C),
+      body: _isLoading 
+        ? const Center(child: CircularProgressIndicator())
+        : RefreshIndicator(
+            onRefresh: _fetchData,
+            child: SingleChildScrollView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _buildCurrentValueCard(metric, isDark),
+                  const SizedBox(height: 14),
+                  _buildStatsGrid(metric, isDark),
+                  const SizedBox(height: 14),
+                  _buildThresholdCard(isDark),
+                  const SizedBox(height: 14),
+                  Text(
+                    'Update Terakhir',
+                    style: TextStyle(
+                      fontSize: 17,
+                      fontWeight: FontWeight.w700,
+                      color: isDark ? Colors.white : const Color(0xFF1D252C),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  _buildRecentStatus(metric, isDark),
+                ],
               ),
             ),
-            const SizedBox(height: 10),
-            _buildRecentList(),
-          ],
-        ),
-      ),
+          ),
     );
   }
 
-  Widget _buildCurrentValueCard() {
+  Widget _buildCurrentValueCard(MetricSnapshot? metric, bool isDark) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: const Color(0xFFDDEAF4),
-        borderRadius: BorderRadius.circular(16),
+        color: isDark ? const Color(0xFF1E1E1E) : const Color(0xFFDDEAF4),
+        borderRadius: BorderRadius.circular(20),
+        border: isDark ? Border.all(color: Colors.white10) : null,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -106,57 +154,54 @@ class TurbidityDetailScreen extends StatelessWidget {
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
-                  children: const [
+                  children: [
                     Text(
                       'NILAI SEKARANG',
                       style: TextStyle(
-                        fontSize: 12,
-                        letterSpacing: 2,
-                        fontWeight: FontWeight.w700,
-                        color: Color(0xFF4D5A68),
+                        fontSize: 11,
+                        letterSpacing: 1.5,
+                        fontWeight: FontWeight.bold,
+                        color: isDark ? Colors.white54 : const Color(0xFF4D5A68),
                       ),
                     ),
-                    SizedBox(height: 8),
+                    const SizedBox(height: 12),
                     Text(
-                      '2.4',
+                      metric?.value.toStringAsFixed(1) ?? '--',
                       style: TextStyle(
-                        fontSize: 62,
+                        fontSize: 64,
                         fontWeight: FontWeight.w800,
-                        color: AppColors.primaryBlue,
-                        height: 0.9,
+                        color: isDark ? Colors.white : AppColors.primaryBlue,
+                        height: 1,
                       ),
                     ),
-                    SizedBox(height: 2),
+                    const SizedBox(height: 4),
                     Text(
                       'NTU',
                       style: TextStyle(
-                        fontSize: 42 / 2,
+                        fontSize: 20,
                         fontWeight: FontWeight.w600,
-                        color: Color(0xFF8896A6),
+                        color: isDark ? Colors.white38 : const Color(0xFF8896A6),
                       ),
                     ),
                   ],
                 ),
               ),
               Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFC8F0CF),
+                  color: _getStatusColor(metric?.statusLevel).withOpacity(0.15),
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Row(
-                  children: const [
-                    Icon(Icons.check_circle,
-                        size: 16, color: Color(0xFF148B3E)),
-                    SizedBox(width: 6),
+                  children: [
+                    Icon(Icons.check_circle, size: 16, color: _getStatusColor(metric?.statusLevel)),
+                    const SizedBox(width: 6),
                     Text(
-                      'KUALITAS\nBAIK',
+                      metric?.status.toUpperCase() ?? 'UNKNOWN',
                       style: TextStyle(
-                        fontSize: 15 / 2,
-                        height: 1.2,
+                        fontSize: 10,
                         fontWeight: FontWeight.w800,
-                        color: Color(0xFF148B3E),
+                        color: _getStatusColor(metric?.statusLevel),
                       ),
                     ),
                   ],
@@ -164,201 +209,97 @@ class TurbidityDetailScreen extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 12),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(8),
-            child: Stack(
-              children: [
-                Container(height: 12, color: const Color(0xFFC8D3DD)),
-                FractionallySizedBox(
-                  widthFactor: 0.28,
-                  child: Container(height: 12, color: const Color(0xFF1EA0DB)),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 8),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: const [
-              Text(
-                '0 NTU',
-                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
-              ),
-              Text(
-                'JERNIH',
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w800,
-                  color: AppColors.primaryBlue,
-                ),
-              ),
-              Text(
-                '10 NTU',
-                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
-              ),
-            ],
-          ),
         ],
       ),
     );
   }
 
-  Widget _buildStatsGrid() {
+  Widget _buildStatsGrid(MetricSnapshot? metric, bool isDark) {
     return GridView.count(
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
       crossAxisCount: 2,
       crossAxisSpacing: 12,
       mainAxisSpacing: 12,
-      childAspectRatio: 1.75,
-      children: const [
-        _MiniStatCard(title: 'MIN HARI INI', value: '1.8', unit: 'NTU'),
-        _MiniStatCard(title: 'MAKS HARI INI', value: '4.2', unit: 'NTU'),
-        _MiniStatCard(title: 'RATA-RATA', value: '2.6', unit: 'NTU'),
-        _MiniStatCard(title: 'TOTAL DATA', value: '1,440'),
+      childAspectRatio: 1.8,
+      children: [
+        _MiniStatCard(title: 'TREN', value: metric?.trend ?? '--', isDark: isDark),
+        _MiniStatCard(title: 'STATUS', value: metric?.status ?? '--', isDark: isDark),
       ],
     );
   }
 
-  Widget _buildHistoryCard() {
+  Widget _buildThresholdCard(bool isDark) {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.white,
+        color: isDark ? const Color(0xFF1E1E1E) : AppColors.white,
         borderRadius: BorderRadius.circular(16),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: const [
-              Text(
-                'Riwayat 7 Hari',
-                style: TextStyle(
-                  fontSize: 32 / 2,
-                  fontWeight: FontWeight.w700,
-                  color: Color(0xFF1D252C),
-                ),
-              ),
-              Icon(Icons.calendar_today_outlined, color: Color(0xFF7C8A97)),
-            ],
-          ),
-          const SizedBox(height: 14),
-          SizedBox(
-            height: 140,
-            child: CustomPaint(
-              painter: _HistoryLinePainter(),
-              size: const Size(double.infinity, 140),
-            ),
-          ),
-          const SizedBox(height: 12),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: const [
-              Text('SEN', style: _dayStyle),
-              Text('SEL', style: _dayStyle),
-              Text('RAB', style: _dayStyle),
-              Text('KAM', style: _dayStyle),
-              Text('JUM', style: _dayStyle),
-              Text('SAB', style: _dayStyle),
-              Text('MIN', style: _dayStyle),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildThresholdCard() {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: AppColors.white,
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text(
+          Text(
             'Batas Ambang',
             style: TextStyle(
-              fontSize: 34 / 2,
+              fontSize: 16,
               fontWeight: FontWeight.w700,
-              color: Color(0xFF1D252C),
+              color: isDark ? Colors.white : const Color(0xFF1D252C),
             ),
           ),
-          const SizedBox(height: 12),
-          const _ThresholdItem(title: 'BATAS ATAS', value: '5.0 NTU'),
-          const SizedBox(height: 10),
-          const _ThresholdItem(title: 'BATAS BAWAH', value: '0.5 NTU'),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              const Icon(Icons.notifications, color: AppColors.primaryBlue),
-              const SizedBox(width: 8),
-              const Expanded(
-                child: Text(
-                  'Notifikasi aktif',
-                  style: TextStyle(fontSize: 28 / 2, color: Color(0xFF1D252C)),
-                ),
-              ),
-              Switch(
-                value: true,
-                onChanged: (_) {},
-                activeColor: AppColors.white,
-                activeTrackColor: const Color(0xFF25BA57),
-              ),
-            ],
+          const SizedBox(height: 16),
+          const _ThresholdItem(title: 'BATAS AMAN (NTU)', value: '0.0 - 5.0'),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildRecentStatus(MetricSnapshot? metric, bool isDark) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: isDark ? const Color(0xFF1E1E1E) : AppColors.white,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          const Text(
+            'Kondisi Alat',
+            style: TextStyle(fontWeight: FontWeight.w600),
+          ),
+          Text(
+            _overview?.latest.updatedLabel ?? '--',
+            style: const TextStyle(color: AppColors.textSecondary, fontSize: 12),
           ),
         ],
       ),
     );
   }
 
-  Widget _buildRecentList() {
-    return Container(
-      decoration: BoxDecoration(
-        color: AppColors.white,
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Column(
-        children: const [
-          _RecentItem(time: '14:32:05', value: '2.4 NTU', badge: 'JERNIH'),
-          _RecentItem(
-            time: '14:29:05',
-            value: '5.8 NTU',
-            badge: 'KERUH',
-            isAlert: true,
-          ),
-          _RecentItem(time: '14:26:05', value: '2.1 NTU', badge: 'JERNIH'),
-          _RecentItem(time: '14:23:05', value: '2.5 NTU', badge: 'JERNIH'),
-        ],
-      ),
-    );
+  Color _getStatusColor(String? level) {
+    switch (level) {
+      case 'good': return AppColors.accentGreen;
+      case 'warning': return AppColors.warningOrange;
+      case 'danger': return AppColors.dangerRed;
+      default: return AppColors.textSecondary;
+    }
   }
 }
 
 class _MiniStatCard extends StatelessWidget {
-  const _MiniStatCard({
-    required this.title,
-    required this.value,
-    this.unit,
-  });
-
+  const _MiniStatCard({required this.title, required this.value, required this.isDark});
   final String title;
   final String value;
-  final String? unit;
+  final bool isDark;
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.white,
+        color: isDark ? const Color(0xFF1E1E1E) : AppColors.white,
         borderRadius: BorderRadius.circular(14),
       ),
       child: Column(
@@ -367,35 +308,20 @@ class _MiniStatCard extends StatelessWidget {
         children: [
           Text(
             title,
-            style: const TextStyle(
-              fontSize: 11,
-              letterSpacing: 0.3,
-              color: Color(0xFF6C7885),
-              fontWeight: FontWeight.w700,
+            style: TextStyle(
+              fontSize: 10,
+              fontWeight: FontWeight.bold,
+              color: isDark ? Colors.white54 : const Color(0xFF6C7885),
             ),
           ),
           const SizedBox(height: 8),
-          Row(
-            children: [
-              Text(
-                value,
-                style: const TextStyle(
-                  fontSize: 34 / 2,
-                  fontWeight: FontWeight.w800,
-                  color: Color(0xFF1D252C),
-                ),
-              ),
-              if (unit != null) ...[
-                const SizedBox(width: 4),
-                Text(
-                  unit!,
-                  style: const TextStyle(
-                    fontSize: 13,
-                    color: Color(0xFF6F8092),
-                  ),
-                ),
-              ],
-            ],
+          Text(
+            value,
+            style: TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.w800,
+              color: isDark ? Colors.white : const Color(0xFF1D252C),
+            ),
           ),
         ],
       ),
@@ -405,17 +331,17 @@ class _MiniStatCard extends StatelessWidget {
 
 class _ThresholdItem extends StatelessWidget {
   const _ThresholdItem({required this.title, required this.value});
-
   final String title;
   final String value;
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: const Color(0xFFDDEAF4),
-        borderRadius: BorderRadius.circular(10),
+        color: isDark ? const Color(0xFF2C2C2C) : const Color(0xFFDDEAF4),
+        borderRadius: BorderRadius.circular(12),
       ),
       child: Row(
         children: [
@@ -425,162 +351,26 @@ class _ThresholdItem extends StatelessWidget {
               children: [
                 Text(
                   title,
-                  style: const TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                    color: Color(0xFF6C7885),
+                  style: TextStyle(
+                    fontSize: 10,
+                    fontWeight: FontWeight.bold,
+                    color: isDark ? Colors.white54 : const Color(0xFF6C7885),
                   ),
                 ),
                 const SizedBox(height: 4),
                 Text(
                   value,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.w800,
-                    color: Color(0xFF1D252C),
+                    color: isDark ? Colors.white : const Color(0xFF1D252C),
                   ),
                 ),
               ],
             ),
           ),
-          const Icon(Icons.edit, color: AppColors.primaryBlue, size: 18),
         ],
       ),
     );
   }
 }
-
-class _RecentItem extends StatelessWidget {
-  const _RecentItem({
-    required this.time,
-    required this.value,
-    required this.badge,
-    this.isAlert = false,
-  });
-
-  final String time;
-  final String value;
-  final String badge;
-  final bool isAlert;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-      decoration: BoxDecoration(
-        border: Border(
-          bottom: BorderSide(color: AppColors.gray.withOpacity(0.7)),
-        ),
-      ),
-      child: Row(
-        children: [
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                time,
-                style: const TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w700,
-                  color: Color(0xFF1D252C),
-                ),
-              ),
-              const SizedBox(height: 2),
-              const Text(
-                'Hari ini',
-                style: TextStyle(fontSize: 12, color: Color(0xFF7C8A97)),
-              ),
-            ],
-          ),
-          const Spacer(),
-          Text(
-            value,
-            style: TextStyle(
-              fontSize: 31 / 2,
-              fontWeight: FontWeight.w800,
-              color: isAlert ? const Color(0xFFC92525) : AppColors.primaryBlue,
-            ),
-          ),
-          const Spacer(),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-            decoration: BoxDecoration(
-              color:
-                  isAlert ? const Color(0xFFFFDADA) : const Color(0xFFC8F0CF),
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Text(
-              badge,
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w800,
-                color:
-                    isAlert ? const Color(0xFFC92525) : const Color(0xFF148B3E),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _HistoryLinePainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final linePaint = Paint()
-      ..color = const Color(0xFF1EA0DB)
-      ..strokeWidth = 4
-      ..style = PaintingStyle.stroke
-      ..strokeCap = StrokeCap.round
-      ..strokeJoin = StrokeJoin.round;
-
-    final fillPaint = Paint()
-      ..color = const Color(0xFF1EA0DB).withOpacity(0.16)
-      ..style = PaintingStyle.fill;
-
-    final path = Path();
-    path.moveTo(0, size.height * 0.78);
-    path.cubicTo(
-      size.width * 0.15,
-      size.height * 0.48,
-      size.width * 0.26,
-      size.height * 0.92,
-      size.width * 0.40,
-      size.height * 0.70,
-    );
-    path.cubicTo(
-      size.width * 0.56,
-      size.height * 0.42,
-      size.width * 0.64,
-      size.height * 0.05,
-      size.width * 0.80,
-      size.height * 0.20,
-    );
-    path.cubicTo(
-      size.width * 0.90,
-      size.height * 0.28,
-      size.width * 0.96,
-      size.height * 0.52,
-      size.width,
-      size.height * 0.66,
-    );
-
-    final fillPath = Path.from(path)
-      ..lineTo(size.width, size.height)
-      ..lineTo(0, size.height)
-      ..close();
-
-    canvas.drawPath(fillPath, fillPaint);
-    canvas.drawPath(path, linePaint);
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
-}
-
-const TextStyle _dayStyle = TextStyle(
-  fontSize: 11,
-  color: Color(0xFF7C8A97),
-  fontWeight: FontWeight.w700,
-);

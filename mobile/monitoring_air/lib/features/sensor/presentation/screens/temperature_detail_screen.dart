@@ -1,645 +1,170 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../../../core/constants/app_colors.dart';
+import '../../../dashboard/data/models/dashboard_overview.dart';
+import '../../../dashboard/data/services/dashboard_api_service.dart';
 
 class TemperatureDetailScreen extends StatefulWidget {
   const TemperatureDetailScreen({super.key});
 
   @override
-  State<TemperatureDetailScreen> createState() =>
-      _TemperatureDetailScreenState();
+  State<TemperatureDetailScreen> createState() => _TemperatureDetailScreenState();
 }
 
 class _TemperatureDetailScreenState extends State<TemperatureDetailScreen> {
-  String selectedPeriod = '7 DAYS';
+  final DashboardApiService _apiService = const DashboardApiService();
+  Timer? _timer;
+  DashboardOverview? _overview;
+  bool _isLoading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _fetchData();
+    _timer = Timer.periodic(const Duration(seconds: 5), (_) => _fetchData());
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _fetchData() async {
+    try {
+      final overview = await _apiService.fetchDashboardOverview('24h');
+      if (mounted) {
+        setState(() {
+          _overview = overview;
+          _isLoading = false;
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() => _isLoading = false);
+      }
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
+    final metric = _overview?.latest.metrics['temperature'];
+    final bool isOnline = _overview?.device.online ?? false;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
     return Scaffold(
-      backgroundColor: AppColors.backgroundColor,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
-        backgroundColor: AppColors.primaryBlue,
+        backgroundColor: isDark ? const Color(0xFF1E1E1E) : const Color(0xFFF44336),
         elevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: AppColors.white),
-          onPressed: () => Navigator.pop(context),
-        ),
-        title: const Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Sensor',
-              style: TextStyle(
-                fontSize: 12,
-                color: AppColors.white,
-                fontWeight: FontWeight.w500,
+        title: const Text('Temperature Details', style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold)),
+        leading: IconButton(icon: const Icon(Icons.arrow_back, color: Colors.white), onPressed: () => Navigator.pop(context)),
+      ),
+      body: _isLoading 
+        ? const Center(child: CircularProgressIndicator())
+        : RefreshIndicator(
+            onRefresh: _fetchData,
+            child: SingleChildScrollView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                children: [
+                  _buildMainCard(metric, isOnline, isDark),
+                  const SizedBox(height: 16),
+                  _buildInfoGrid(metric, isDark),
+                ],
               ),
             ),
-            Text(
-              'Details',
-              style: TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.bold,
-                color: AppColors.white,
+          ),
+    );
+  }
+
+  Widget _buildMainCard(MetricSnapshot? metric, bool isOnline, bool isDark) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(32),
+      decoration: BoxDecoration(
+        color: isDark ? const Color(0xFF1E1E1E) : Colors.white,
+        borderRadius: BorderRadius.circular(24),
+        boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 20, offset: const Offset(0, 10))],
+      ),
+      child: Column(
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(Icons.thermostat, color: _getStatusColor(metric?.statusLevel), size: 32),
+              const SizedBox(width: 8),
+              Text(
+                metric?.value.toStringAsFixed(1) ?? '--',
+                style: TextStyle(fontSize: 80, fontWeight: FontWeight.w900, color: isDark ? Colors.white : AppColors.textPrimary),
               ),
+              Text('°C', style: TextStyle(fontSize: 32, fontWeight: FontWeight.bold, color: isDark ? Colors.white54 : AppColors.textSecondary)),
+            ],
+          ),
+          const SizedBox(height: 20),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            decoration: BoxDecoration(
+              color: _getStatusColor(metric?.statusLevel).withOpacity(0.1),
+              borderRadius: BorderRadius.circular(30),
             ),
-          ],
-        ),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.settings_outlined, color: AppColors.white),
-            onPressed: () {},
+            child: Text(
+              metric?.status.toUpperCase() ?? 'UNKNOWN',
+              style: TextStyle(color: _getStatusColor(metric?.statusLevel), fontWeight: FontWeight.bold, fontSize: 14),
+            ),
           ),
         ],
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Current Temperature
-            Container(
-              padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(
-                color: AppColors.white,
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    'CURRENT TEMPERATURE',
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.bold,
-                      color: AppColors.textSecondary,
-                      letterSpacing: 0.5,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text(
-                        '26.8',
-                        style: TextStyle(
-                          fontSize: 56,
-                          fontWeight: FontWeight.bold,
-                          color: AppColors.primaryBlue,
-                        ),
-                      ),
-                      const SizedBox(width: 4),
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisAlignment: MainAxisAlignment.start,
-                        children: [
-                          const Text(
-                            '°C',
-                            style: TextStyle(
-                              fontSize: 24,
-                              fontWeight: FontWeight.bold,
-                              color: AppColors.primaryBlue,
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 4,
-                            ),
-                            decoration: BoxDecoration(
-                              color: AppColors.accentGreen.withOpacity(0.1),
-                              borderRadius: BorderRadius.circular(4),
-                            ),
-                            child: const Text(
-                              'NORMAL',
-                              style: TextStyle(
-                                fontSize: 10,
-                                fontWeight: FontWeight.bold,
-                                color: AppColors.accentGreen,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 16),
-                  // Safe Zone
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          const Text(
-                            '0°C',
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: AppColors.textSecondary,
-                            ),
-                          ),
-                          const Text(
-                            'Safe Zone: 15°C - 35°C',
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: AppColors.textSecondary,
-                              fontWeight: FontWeight.w500,
-                            ),
-                          ),
-                          const Text(
-                            '50°C',
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: AppColors.textSecondary,
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 8),
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(8),
-                        child: LinearProgressIndicator(
-                          value: 0.536,
-                          minHeight: 12,
-                          backgroundColor: AppColors.gray,
-                          valueColor: AlwaysStoppedAnimation<Color>(
-                            AppColors.accentGreen,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 16),
-
-            // Stats Grid
-            GridView.count(
-              crossAxisCount: 2,
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              crossAxisSpacing: 12,
-              mainAxisSpacing: 12,
-              children: [
-                _StatCard(
-                  label: 'MINIMUM',
-                  value: '24.5',
-                  unit: '°C',
-                ),
-                _StatCard(
-                  label: 'MAXIMUM',
-                  value: '28.2',
-                  unit: '°C',
-                ),
-                _StatCard(
-                  label: 'AVERAGE',
-                  value: '26.5',
-                  unit: '°C',
-                ),
-                _StatCard(
-                  label: 'DATA COUNT',
-                  value: '1,440',
-                  unit: '',
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
-
-            // 7-Day History
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: AppColors.white,
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      const Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            '7-Day',
-                            style: TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.bold,
-                              color: AppColors.textPrimary,
-                            ),
-                          ),
-                          Text(
-                            'History',
-                            style: TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.bold,
-                              color: AppColors.textPrimary,
-                            ),
-                          ),
-                          SizedBox(height: 4),
-                          Text(
-                            'Daily temperature fluctuations and trends',
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: AppColors.textSecondary,
-                            ),
-                          ),
-                        ],
-                      ),
-                      Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          _PeriodButton('7 DAYS', selectedPeriod == '7 DAYS'),
-                          const SizedBox(height: 4),
-                          _PeriodButton('30 DAYS', selectedPeriod == '30 DAYS'),
-                        ],
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 20),
-                  // Chart placeholder
-                  Container(
-                    height: 200,
-                    decoration: BoxDecoration(
-                      color: AppColors.backgroundColor,
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Center(
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.end,
-                        children: [
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                            crossAxisAlignment: CrossAxisAlignment.end,
-                            children: [
-                              _BarChart(height: 60, day: 'MON'),
-                              _BarChart(height: 80, day: 'TUE'),
-                              _BarChart(height: 75, day: 'WED'),
-                              _BarChart(height: 100, day: 'THU'),
-                              _BarChart(height: 95, day: 'FRI'),
-                              _BarChart(height: 110, day: 'SAT'),
-                              _BarChart(height: 70, day: 'SUN'),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 16),
-
-            // Threshold Settings
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: AppColors.white,
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      const Text(
-                        'Threshold Settings',
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
-                          color: AppColors.textPrimary,
-                        ),
-                      ),
-                      IconButton(
-                        icon: const Icon(Icons.settings_outlined),
-                        color: AppColors.textSecondary,
-                        onPressed: () {},
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 16),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text(
-                        'UPPER LIMIT',
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.bold,
-                          color: AppColors.textSecondary,
-                          letterSpacing: 0.5,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      const Text(
-                        '35.0°C',
-                        style: TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
-                          color: AppColors.dangerRed,
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(8),
-                        child: LinearProgressIndicator(
-                          value: 1.0,
-                          minHeight: 8,
-                          backgroundColor: AppColors.gray,
-                          valueColor: AlwaysStoppedAnimation<Color>(
-                            AppColors.dangerRed.withOpacity(0.3),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 16),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text(
-                        'LOWER LIMIT',
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.bold,
-                          color: AppColors.textSecondary,
-                          letterSpacing: 0.5,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      const Text(
-                        '15.0°C',
-                        style: TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
-                          color: AppColors.accentGreen,
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(8),
-                        child: LinearProgressIndicator(
-                          value: 1.0,
-                          minHeight: 8,
-                          backgroundColor: AppColors.gray,
-                          valueColor: AlwaysStoppedAnimation<Color>(
-                            AppColors.accentGreen.withOpacity(0.3),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 20),
-                  SizedBox(
-                    width: double.infinity,
-                    child: ElevatedButton(
-                      onPressed: () {},
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.primaryBlue,
-                        padding: const EdgeInsets.symmetric(vertical: 14),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                      ),
-                      child: const Text(
-                        'Update Thresholds',
-                        style: TextStyle(
-                          color: AppColors.white,
-                          fontWeight: FontWeight.bold,
-                          fontSize: 16,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 16),
-
-            // Recent Readings
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    const Text(
-                      'Recent Readings',
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
-                        color: AppColors.textPrimary,
-                      ),
-                    ),
-                    GestureDetector(
-                      onTap: () {},
-                      child: const Text(
-                        'VIEW ALL',
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: AppColors.primaryBlue,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                _RecentReadingItem('26.8°C', 'TODAY, 14:45', 'STABLE'),
-                const SizedBox(height: 8),
-                _RecentReadingItem('26.5°C', 'TODAY, 14:30', 'STABLE'),
-                const SizedBox(height: 8),
-                _RecentReadingItem('26.2°C', 'TODAY, 14:15', 'STABLE'),
-                const SizedBox(height: 8),
-                _RecentReadingItem('25.9°C', 'TODAY, 14:00', 'STABLE'),
-              ],
-            ),
-          ],
-        ),
-      ),
     );
+  }
+
+  Widget _buildInfoGrid(MetricSnapshot? metric, bool isDark) {
+    return GridView.count(
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      crossAxisCount: 2,
+      crossAxisSpacing: 12,
+      mainAxisSpacing: 12,
+      childAspectRatio: 1.5,
+      children: [
+        _InfoCard(label: 'TREN', value: metric?.trend ?? '--', isDark: isDark),
+        _InfoCard(label: 'ALAT', value: _overview?.device.online ?? false ? 'ONLINE' : 'OFFLINE', isDark: isDark),
+        _InfoCard(label: 'NORMAL', value: '24-30 °C', isDark: isDark),
+        _InfoCard(label: 'UPDATE', value: _overview?.latest.updatedLabel ?? '--', isDark: isDark),
+      ],
+    );
+  }
+
+  Color _getStatusColor(String? level) {
+    switch (level) {
+      case 'good': return AppColors.accentGreen;
+      case 'warning': return AppColors.warningOrange;
+      case 'danger': return AppColors.dangerRed;
+      default: return AppColors.textSecondary;
+    }
   }
 }
 
-class _StatCard extends StatelessWidget {
+class _InfoCard extends StatelessWidget {
   final String label;
   final String value;
-  final String unit;
-
-  const _StatCard({
-    required this.label,
-    required this.value,
-    required this.unit,
-  });
-
+  final bool isDark;
+  const _InfoCard({required this.label, required this.value, required this.isDark});
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: AppColors.white,
-        borderRadius: BorderRadius.circular(12),
-      ),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(color: isDark ? const Color(0xFF1E1E1E) : Colors.white, borderRadius: BorderRadius.circular(16)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Text(
-            label,
-            style: const TextStyle(
-              fontSize: 11,
-              fontWeight: FontWeight.bold,
-              color: AppColors.textSecondary,
-              letterSpacing: 0.3,
-            ),
-          ),
+          Text(label, style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: AppColors.textSecondary)),
           const SizedBox(height: 8),
-          Row(
-            children: [
-              Text(
-                value,
-                style: const TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.bold,
-                  color: AppColors.textPrimary,
-                ),
-              ),
-              const SizedBox(width: 4),
-              Text(
-                unit,
-                style: const TextStyle(
-                  fontSize: 12,
-                  color: AppColors.textSecondary,
-                ),
-              ),
-            ],
-          ),
+          Text(value, style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: isDark ? Colors.white : AppColors.textPrimary)),
         ],
       ),
     );
   }
-}
-
-class _PeriodButton extends StatelessWidget {
-  final String label;
-  final bool isSelected;
-
-  const _PeriodButton(this.label, this.isSelected);
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-      decoration: BoxDecoration(
-        color: isSelected ? AppColors.primaryBlue : Colors.transparent,
-        border: isSelected
-            ? null
-            : Border.all(color: AppColors.textSecondary.withOpacity(0.2)),
-        borderRadius: BorderRadius.circular(4),
-      ),
-      child: Text(
-        label,
-        style: TextStyle(
-          fontSize: 10,
-          fontWeight: FontWeight.bold,
-          color: isSelected ? AppColors.white : AppColors.textSecondary,
-        ),
-      ),
-    );
-  }
-}
-
-class _BarChart extends StatelessWidget {
-  final double height;
-  final String day;
-
-  const _BarChart({required this.height, required this.day});
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      mainAxisAlignment: MainAxisAlignment.end,
-      children: [
-        Container(
-          width: 20,
-          height: height,
-          decoration: BoxDecoration(
-            color: AppColors.primaryBlue.withOpacity(0.3),
-            borderRadius: const BorderRadius.only(
-              topLeft: Radius.circular(4),
-              topRight: Radius.circular(4),
-            ),
-          ),
-        ),
-        const SizedBox(height: 8),
-        Text(
-          day,
-          style: const TextStyle(
-            fontSize: 10,
-            color: AppColors.textSecondary,
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-Widget _RecentReadingItem(String value, String time, String status) {
-  return Container(
-    padding: const EdgeInsets.all(12),
-    decoration: BoxDecoration(
-      color: AppColors.white,
-      borderRadius: BorderRadius.circular(8),
-      border: const Border(
-        left: BorderSide(
-          color: AppColors.primaryBlue,
-          width: 4,
-        ),
-      ),
-    ),
-    child: Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              value,
-              style: const TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.bold,
-                color: AppColors.textPrimary,
-              ),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              time,
-              style: const TextStyle(
-                fontSize: 12,
-                color: AppColors.textSecondary,
-              ),
-            ),
-          ],
-        ),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-          decoration: BoxDecoration(
-            color: AppColors.accentGreen.withOpacity(0.1),
-            borderRadius: BorderRadius.circular(4),
-          ),
-          child: const Text(
-            'STABLE',
-            style: TextStyle(
-              fontSize: 10,
-              fontWeight: FontWeight.bold,
-              color: AppColors.accentGreen,
-            ),
-          ),
-        ),
-      ],
-    ),
-  );
 }
