@@ -205,6 +205,8 @@ function getLatestDashboard(period) {
     currentConditionParts.push(`Suhu ${temperature.toFixed(1)}°C`);
   }
 
+  const aiRecommendation = getAiRecommendation(latestReading);
+
   return {
     period: resolvedPeriod,
     updatedLabel,
@@ -246,6 +248,7 @@ function getLatestDashboard(period) {
     currentCondition: currentConditionParts.length
       ? `Kondisi air saat ini: ${currentConditionParts.join(', ')}.`
       : 'Kondisi air saat ini stabil dan masih dalam pantauan.',
+    recommendation: aiRecommendation,
   };
 }
 
@@ -295,10 +298,60 @@ function getDeviceStatus() {
   };
 }
 
+// --- AI recommendation helpers ---
+function shouldRunRecommendation(reading) {
+  if (!reading) return false;
+  // require at least 3 valid numeric sensors
+  const validSensors = ['turbidity', 'ph', 'tds', 'temperature'].filter((k) => Number.isFinite(reading[k]));
+  if (validSensors.length < 3) return false;
+
+  // timestamp must be fresh (within 5 minutes)
+  const ts = new Date(reading.timestamp).getTime();
+  if (Number.isNaN(ts) || (Date.now() - ts) > 5 * 60 * 1000) return false;
+
+  return true;
+}
+
+function modelPredictStub(reading) {
+  // Simple heuristic-based probability proxy.
+  // Increase score for each parameter outside safe range.
+  let score = 0;
+  if (Number.isFinite(reading.tds) && reading.tds > 350) score += 0.5;
+  if (Number.isFinite(reading.turbidity) && reading.turbidity > 10) score += 0.4;
+  if (Number.isFinite(reading.ph) && (reading.ph < 6.5 || reading.ph > 8.5)) score += 0.25;
+  if (Number.isFinite(reading.temperature) && (reading.temperature < 20 || reading.temperature > 35)) score += 0.1;
+
+  // normalize to 0..1
+  const prob = Math.min(1, score);
+  return prob;
+}
+
+function getAiRecommendation(reading) {
+  if (!shouldRunRecommendation(reading)) {
+    return { action: null, reason: 'insufficient_sensor_data', confidence: 0 };
+  }
+
+  const prob = modelPredictStub(reading);
+  const CONF_THRESHOLD = 0.65;
+
+  // Simple additional rule: require at least two sensor votes (safety net)
+  let sensorVotes = 0;
+  if (Number.isFinite(reading.tds) && reading.tds > 350) sensorVotes++;
+  if (Number.isFinite(reading.turbidity) && reading.turbidity > 10) sensorVotes++;
+  if (Number.isFinite(reading.ph) && (reading.ph < 6.5 || reading.ph > 8.5)) sensorVotes++;
+
+  if (prob >= CONF_THRESHOLD && sensorVotes >= 2) {
+    return { action: 'recommend_water', reason: 'high_confidence_and_votes', confidence: prob };
+  }
+
+  return { action: null, reason: prob < CONF_THRESHOLD ? 'low_confidence' : 'sensor_rules_not_met', confidence: prob };
+}
+
 module.exports = {
   recordTelemetry,
   getLatestReading,
   getLatestDashboard,
   getSensorHistory,
   getDeviceStatus,
+  getAiRecommendation,
 };
