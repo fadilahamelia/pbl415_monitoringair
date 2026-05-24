@@ -180,17 +180,17 @@ class _PhDetailScreenState extends State<PhDetailScreen> {
         color: AppColors.primaryBlue,
         borderRadius: BorderRadius.circular(16),
       ),
-      child: Column(
+      child: const Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Row(
+          Row(
             children: [
               Icon(Icons.security, color: Colors.white, size: 20),
               SizedBox(width: 8),
               Text('Batas Ambang Aman', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16)),
             ],
           ),
-          const SizedBox(height: 20),
+          SizedBox(height: 20),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [

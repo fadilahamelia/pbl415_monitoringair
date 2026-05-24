@@ -47,7 +47,7 @@ class _SplashScreenState extends State<SplashScreen>
       
       // On web, always go to login/dashboard
       // On other platforms, check if user is logged in
-      final nextRoute = kIsWeb ? AppRoutes.login : AppRoutes.login;
+      const nextRoute = kIsWeb ? AppRoutes.login : AppRoutes.login;
       Navigator.pushReplacementNamed(context, nextRoute);
     });
   }

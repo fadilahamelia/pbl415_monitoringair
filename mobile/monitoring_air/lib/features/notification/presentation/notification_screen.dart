@@ -149,12 +149,12 @@ class _NotificationScreenState extends State<NotificationScreen> {
                 onChanged: (value) {
                   setState(() {});
                 },
-                decoration: InputDecoration(
+                decoration: const InputDecoration(
                   hintText: 'Cari notifikasi...',
-                  hintStyle: const TextStyle(color: AppColors.textSecondary),
-                  prefixIcon: const Icon(Icons.search, color: AppColors.textSecondary),
+                  hintStyle: TextStyle(color: AppColors.textSecondary),
+                  prefixIcon: Icon(Icons.search, color: AppColors.textSecondary),
                   border: InputBorder.none,
-                  contentPadding: const EdgeInsets.symmetric(vertical: 12),
+                  contentPadding: EdgeInsets.symmetric(vertical: 12),
                 ),
               ),
             ),
@@ -280,7 +280,7 @@ class _NotificationScreenState extends State<NotificationScreen> {
           ),
         ),
         const SizedBox(height: 12),
-        ...todayFiltered.map((notification) => _buildNotificationItem(notification)).toList(),
+        ...todayFiltered.map((notification) => _buildNotificationItem(notification)),
         const SizedBox(height: 24),
       ]);
     }
@@ -297,7 +297,7 @@ class _NotificationScreenState extends State<NotificationScreen> {
           ),
         ),
         const SizedBox(height: 12),
-        ...yesterdayFiltered.map((notification) => _buildNotificationItem(notification)).toList(),
+        ...yesterdayFiltered.map((notification) => _buildNotificationItem(notification)),
       ]);
     }
 
