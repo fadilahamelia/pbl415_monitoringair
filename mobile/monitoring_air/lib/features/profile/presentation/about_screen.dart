@@ -75,14 +75,14 @@ class AboutScreen extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 48),
-              _buildInfoRow('Developed by', 'HydroSmart Team'),
+              _buildInfoRow('Developed by', 'PBL TRPL415'),
               const Divider(height: 32),
-              _buildInfoRow('Release Date', 'May 2024'),
+              _buildInfoRow('Release Date', 'May 2030'),
               const Divider(height: 32),
               _buildInfoRow('License', 'Commercial License'),
               const SizedBox(height: 48),
               const Text(
-                '© 2024 HydroSmart IoT. All rights reserved.',
+                '© 2030 HydroSmart IoT. All rights reserved.',
                 style: TextStyle(
                   fontSize: 12,
                   color: Color(0xFFB9C4D1),
