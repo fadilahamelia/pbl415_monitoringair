@@ -24,6 +24,13 @@ class DashboardOverview {
       device: DeviceStatus.fromJson(deviceJson),
     );
   }
+
+  // Convenience getters supaya pemanggil (mis. AIScreen) tidak perlu
+  // menulis latest.latest.metrics['turbidity']!.value secara manual.
+  double get latestTurbidity => latest.metrics['turbidity']?.value ?? 0.0;
+  double get latestPh => latest.metrics['ph']?.value ?? 0.0;
+  double get latestTds => latest.metrics['tds']?.value ?? 0.0;
+  double get latestTemperature => latest.metrics['temperature']?.value ?? 0.0;
 }
 
 class DashboardLatest {
