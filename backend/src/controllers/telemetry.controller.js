@@ -1,7 +1,8 @@
 const telemetryService = require('../services/telemetry.service');
 
-function postTelemetry(req, res) {
-  const entry = telemetryService.recordTelemetry(req.body);
+async function postTelemetry(req, res) {
+  const entry = await telemetryService.recordTelemetry(req.body);
+
 
   if (!entry) {
     return res.status(400).json({
@@ -30,3 +31,4 @@ module.exports = {
   postTelemetry,
   getLatestTelemetry,
 };
+

@@ -1,10 +1,12 @@
 const telemetryService = require('../services/telemetry.service');
 
-function getLatestDashboard(req, res) {
+async function getLatestDashboard(req, res) {
+  const data = await telemetryService.getLatestDashboard(req.query.period);
   res.json({
     success: true,
-    data: telemetryService.getLatestDashboard(req.query.period),
+    data,
   });
 }
+
 
 module.exports = { getLatestDashboard };

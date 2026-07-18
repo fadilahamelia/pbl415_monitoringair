@@ -6,13 +6,8 @@ function resolvePeriod(period) {
   return '24h';
 }
 
-const telemetryReadings = [];
-const MAX_READINGS = 1000;
-const HISTORY_WINDOW_MS = {
-  '1h': 60 * 60 * 1000,
-  '6h': 6 * 60 * 60 * 1000,
-  '24h': 24 * 60 * 60 * 1000,
-};
+const telemetryRepository = require('../repositories/telemetry.repository');
+
 
 function toNumber(value) {
   if (value === null || value === undefined || value === '') {
@@ -107,56 +102,79 @@ function getMetricValue(reading, key, fallback) {
   return Number.isFinite(value) ? value : fallback;
 }
 
-function recordTelemetry(payload = {}) {
-  const entry = {
-    deviceId: String(payload.deviceId || 'unknown-device'),
-    turbidity: toNumber(payload.turbidity),
-    ph: toNumber(payload.ph),
-    tds: toNumber(payload.tds),
-    temperature: toNumber(payload.temperature),
-    timestamp: payload.timestamp || new Date().toISOString(),
-    receivedAt: new Date().toISOString(),
-  };
+async function recordTelemetry(payload = {}) {
+  // keep original validation behavior: require at least one numeric sensor
+  const turbidity = toNumber(payload.turbidity);
+  const ph = toNumber(payload.ph);
+  const tds = toNumber(payload.tds);
+  const temperature = toNumber(payload.temperature);
 
-  const hasValue = [entry.turbidity, entry.ph, entry.tds, entry.temperature]
-    .some((value) => Number.isFinite(value));
+  const hasValue = [turbidity, ph, tds, temperature].some((value) => Number.isFinite(value));
+  if (!hasValue) return null;
 
-  if (!hasValue) {
-    return null;
-  }
-
-  telemetryReadings.push(entry);
-
-  if (telemetryReadings.length > MAX_READINGS) {
-    telemetryReadings.splice(0, telemetryReadings.length - MAX_READINGS);
-  }
-
-  return entry;
-}
-
-function getLatestReading() {
-  return telemetryReadings[telemetryReadings.length - 1] || null;
-}
-
-function getPreviousReading() {
-  return telemetryReadings[telemetryReadings.length - 2] || null;
-}
-
-function getReadingsInWindow(period) {
-  const resolvedPeriod = resolvePeriod(period);
-  const windowMs = HISTORY_WINDOW_MS[resolvedPeriod];
-  const now = Date.now();
-
-  return telemetryReadings.filter((reading) => {
-    const timestamp = new Date(reading.timestamp).getTime();
-    return Number.isFinite(timestamp) && now - timestamp <= windowMs;
+  return telemetryRepository.insertTelemetry({
+    ...payload,
+    deviceId: payload.deviceId || payload.device_id,
+    turbidity,
+    ph,
+    tds,
+    temperature,
   });
 }
 
-function getLatestDashboard(period) {
+async function getLatestReading() {
+  const row = await telemetryRepository.getLatestTelemetry();
+  if (!row) return null;
+
+  // normalize to old shape expected by the rest of service
+  return {
+    id: row.id,
+    deviceId: row.device_id,
+    turbidity: row.turbidity,
+    ph: row.ph,
+    tds: row.tds,
+    temperature: row.temperature,
+    timestamp: row.sensor_timestamp,
+  };
+}
+
+async function getPreviousReading() {
+  const latest = await telemetryRepository.getLatestTelemetry();
+  if (!latest) return null;
+
+  const prev = await telemetryRepository.getPreviousTelemetry(latest.id);
+  if (!prev) return null;
+
+  return {
+    id: prev.id,
+    deviceId: prev.device_id,
+    turbidity: prev.turbidity,
+    ph: prev.ph,
+    tds: prev.tds,
+    temperature: prev.temperature,
+    timestamp: prev.sensor_timestamp,
+  };
+}
+
+async function getReadingsInWindow(period) {
+  const rows = await telemetryRepository.getTelemetryInWindow(period);
+  return rows.map((row) => ({
+    id: row.id,
+    deviceId: row.device_id,
+    turbidity: row.turbidity,
+    ph: row.ph,
+    tds: row.tds,
+    temperature: row.temperature,
+    timestamp: row.sensor_timestamp,
+  }));
+}
+
+
+async function getLatestDashboard(period) {
   const resolvedPeriod = resolvePeriod(period);
-  const latestReading = getLatestReading();
-  const previousReading = getPreviousReading();
+  const latestReading = await getLatestReading();
+  const previousReading = await getPreviousReading();
+
 
   if (!latestReading) {
     return {
@@ -252,9 +270,10 @@ function getLatestDashboard(period) {
   };
 }
 
-function getSensorHistory(period) {
+async function getSensorHistory(period) {
   const resolvedPeriod = resolvePeriod(period);
-  const readingsInWindow = getReadingsInWindow(resolvedPeriod);
+  const readingsInWindow = await getReadingsInWindow(resolvedPeriod);
+
 
   if (readingsInWindow.length === 0) {
     return {
@@ -277,9 +296,11 @@ function getSensorHistory(period) {
   };
 }
 
-function getDeviceStatus() {
-  const latestReading = getLatestReading();
+async function getDeviceStatus() {
+  const latestReading = 
+  await getLatestReading();
   const latestTimestamp = latestReading ? new Date(latestReading.timestamp) : null;
+
   const isOnline = latestTimestamp && !Number.isNaN(latestTimestamp.getTime())
     ? Date.now() - latestTimestamp.getTime() <= 5 * 60 * 1000
     : true;

@@ -9,6 +9,8 @@ SoftwareSerial espSerial(10, 11); // RX, TX
 const int phPin = A2;
 const int tdsPin = A0;
 const int turbidityPin = A1;
+const int suhuPin = 2; // Dallas Temperature Sensor
+
 #define ONE_WIRE_BUS 2
 
 OneWire oneWire(ONE_WIRE_BUS);
